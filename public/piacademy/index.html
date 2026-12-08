@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<title>PI Academy: a jornada de quem chega</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* O motor não tem identidade visual. Cores, fontes e o jeito dos textos vêm do estilo.css de cada projeto,
+   que redefine estas variáveis e as classes que quiser. Os valores abaixo são só para a página não quebrar. */
+:root{
+  --fundo:#000; --texto:#fff; --destaque:#fff; --brilho:rgba(255,255,255,.35); --ceu:transparent;
+  --fonte-titulo:Georgia,serif; --fonte-texto:Georgia,serif; --fonte-apoio:Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--texto)}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;background:var(--fundo);transform-origin:center center}
+.layer{position:absolute;inset:0}
+img.full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;will-change:transform,opacity}
+#sky{background:var(--ceu);opacity:0}
+#gl{opacity:0}
+#dark{background:#000;opacity:1;pointer-events:none}
+#tint{opacity:0;pointer-events:none;mix-blend-mode:multiply}
+#glow{opacity:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,var(--brilho) 0%,rgba(0,0,0,0) 62%);mix-blend-mode:screen}
+#vignette{pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.85) 100%)}
+#grain{pointer-events:none;opacity:.07;mix-blend-mode:overlay;width:100%;height:100%}
+#fx{pointer-events:none}
+#flash{background:#fff;opacity:0;pointer-events:none}
+#ui{pointer-events:none}
+
+/* textos-base do motor (title, verse); o projeto restiliza */
+.title{position:absolute;left:0;right:0;text-align:center;font-family:var(--fonte-titulo);font-weight:700;line-height:1.05;text-shadow:0 6px 40px rgba(0,0,0,.8)}
+.kicker{font-family:var(--fonte-apoio);letter-spacing:.3em;text-transform:uppercase;opacity:.8}
+.verse{position:absolute;left:220px;right:220px;text-align:center;font-family:var(--fonte-texto);font-size:64px;line-height:1.25;text-shadow:0 4px 30px #000}
+.verse .ref{display:block;margin-top:28px;font-family:var(--fonte-apoio);font-size:34px;letter-spacing:.3em;color:var(--destaque)}
+.destaque{color:var(--destaque)}
+.ch{display:inline-block}
+
+/* modo de edição */
+.oculto{visibility:hidden}
+body.edit .oculto{visibility:visible;opacity:.3!important;outline:4px dashed #ff5a47}
+body.edit #ui,body.edit #ui *{pointer-events:auto}
+body.edit #stage{touch-action:none}
+body.edit [data-k]{cursor:move}
+body.edit [data-k].sel{outline:4px solid #4fc3ff;outline-offset:8px}
+#ed,#edp,#edl{position:fixed;z-index:100;font:600 17px/1.2 system-ui,sans-serif;color:#fff;display:none}
+body.edit #ed{display:flex}
+#ed{left:0;right:0;top:0;gap:6px;align-items:center;padding:8px;background:rgba(10,12,16,.92);border-bottom:2px solid #4fc3ff;flex-wrap:wrap}
+#ed b{flex:1;min-width:140px;text-align:center;font-weight:700}
+#ed button,#edp button,#edl button{font:inherit;color:#fff;background:#2b3240;border:1px solid #556;border-radius:10px;padding:12px 16px;min-width:48px;cursor:pointer}
+#edp{left:50%;bottom:12px;transform:translateX(-50%);width:min(760px,96vw);background:rgba(10,12,16,.95);border:2px solid #4fc3ff;border-radius:16px;padding:12px;flex-direction:column;gap:8px}
+#edp.vis{display:flex}
+#edp textarea,#edp input{font:500 20px/1.3 system-ui;width:100%;border-radius:10px;border:1px solid #556;background:#151a22;color:#fff;padding:10px;margin-bottom:6px}
+#edp .row{display:flex;gap:8px;flex-wrap:wrap}
+#edl{right:8px;top:70px;bottom:8px;width:min(420px,94vw);overflow:auto;background:rgba(10,12,16,.96);border:2px solid #4fc3ff;border-radius:16px;padding:8px}
+#edl.vis{display:block}
+#edl label{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid #333}
+#edl label.cur{background:#1d3a52}
+#edl input{width:26px;height:26px;flex:none}
+#edl span{flex:1;cursor:pointer}
+#edl label.off span{opacity:.4;text-decoration:line-through}
+
+/* Identidade: a PI Academy por cima, a Missão Digital no bastidor (CONCEITO.md, seção 3). */
+:root{
+  --fundo:#fff8ef; --texto:#212121; --destaque:#7f8c3d; --brilho:rgba(251,181,32,.35); --ceu:transparent;
+  --fonte-titulo:Montserrat,Arial,sans-serif; --fonte-texto:Montserrat,Arial,sans-serif; --fonte-apoio:Montserrat,Arial,sans-serif;
+  --pi:#7f8c3d; --pi-d:#5c672a; --pi-l:#eef1df; --pi-y:#fbb520; --pi-yl:#fff4d6;
+  --cream:#fff8ef; --ink:#212121; --body:#404040; --muted:#777; --line:#e6e6e1; --orange:#fe7003;
+  --wa:#008069; --wa-bg:#efeae2; --wa-out:#d9fdd3;
+}
+#vignette{display:none}
+#grain{opacity:.035}
+body.bast #grain{opacity:.06}
+#stage{font-family:Montserrat,Arial,sans-serif;color:var(--ink)}
+
+/* bastidor: a grade escura da MD */
+#bast{opacity:0;pointer-events:none;background:#212121;
+  background-image:linear-gradient(#1b1b1b 2px,transparent 2px),linear-gradient(90deg,#1b1b1b 2px,transparent 2px);background-size:55px 55px}
+#bast::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,transparent 35%,#151515 100%)}
+
+/* textos-base */
+.title{color:var(--ink);text-shadow:none;letter-spacing:-.045em;font-weight:800}
+body.bast .title{color:#fff}
+.kicker{color:var(--pi-d);font-weight:800;letter-spacing:.16em;opacity:1}
+body.bast .kicker{color:#ffac13}
+
+/* a trilha no alto */
+#trilha{position:absolute;left:0;right:0;top:0;height:150px;pointer-events:none;opacity:0}
+#trilha svg{position:absolute;left:0;top:0}
+#trilha .est{position:absolute;top:38px;width:170px;margin-left:-85px;text-align:center}
+#trilha .est i{display:flex;align-items:center;justify-content:center;margin:0 auto;width:46px;height:46px;border-radius:50%;
+  background:#fff;border:3px solid #d8d4c8;color:#a8a294;font:800 19px/1 Montserrat,Arial;font-style:normal;transition:all .5s}
+#trilha .est span{display:block;margin-top:9px;font:700 15px/1.2 Montserrat,Arial;color:#a8a294;letter-spacing:.01em;transition:color .5s}
+#trilha .est.feita i{background:var(--pi-y);border-color:var(--pi-y);color:#3a2b00}
+#trilha .est.feita span{color:var(--body)}
+#trilha .est.agora i{background:var(--pi);border-color:var(--pi);color:#fff;box-shadow:0 0 0 8px rgba(127,140,61,.18);transform:scale(1.12)}
+#trilha .est.agora span{color:var(--pi-d);font-weight:800}
+body.bast #trilha .est i{background:#2b2b2b;border-color:#444;color:#777}
+body.bast #trilha .est span{color:#777}
+body.bast #trilha .est.feita i{background:var(--pi-y);border-color:var(--pi-y);color:#3a2b00}
+body.bast #trilha .est.feita span{color:#bbb}
+body.bast #trilha .est.agora i{background:var(--orange);border-color:var(--orange);color:#fff;box-shadow:0 0 0 8px rgba(254,112,3,.22)}
+body.bast #trilha .est.agora span{color:#ffac13}
+
+/* legenda da batida, à esquerda */
+.cap{position:absolute;width:600px}
+.cap .k{font:800 20px/1.2 Montserrat,Arial;letter-spacing:.14em;text-transform:uppercase;color:var(--pi-d);margin-bottom:18px}
+.cap .h{font:800 58px/1.06 Montserrat,Arial;letter-spacing:-.04em;color:var(--ink)}
+.cap .h em{font-style:normal;color:var(--pi)}
+.cap .p{font:500 26px/1.45 Montserrat,Arial;color:var(--body);margin-top:22px}
+body.bast .cap .k{color:#ffac13}
+body.bast .cap .h{color:#fff}
+body.bast .cap .h em{color:var(--pi-y)}
+body.bast .cap .p{color:#cfcfcf}
+
+/* selo "a decidir" */
+.selo{position:absolute;z-index:5;display:flex;flex-direction:column;gap:4px;padding:14px 20px 15px;border:4px solid var(--orange);border-radius:14px;
+  background:#fff;color:#2a1600;box-shadow:0 14px 34px rgba(254,112,3,.25);max-width:460px}
+.selo b{font:900 17px/1 Montserrat,Arial;letter-spacing:.2em;text-transform:uppercase;color:var(--orange);display:flex;align-items:center;gap:9px}
+.selo b::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--orange)}
+.selo span{font:700 22px/1.3 Montserrat,Arial}
+.selo.disc{border-width:2px;border-style:dashed;border-color:#b9a98f;background:#2b2b2b;color:#ddd;box-shadow:none;padding:9px 15px}
+.selo.disc b{color:#c9b48f;font-size:13px}.selo.disc b::before{background:#c9b48f;width:8px;height:8px}
+.selo.disc span{font-size:17px;font-weight:600}
+.nosso{position:absolute;z-index:5;font:800 15px/1 Montserrat,Arial;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--orange);padding:7px 11px;border-radius:6px;white-space:nowrap}
+.nosso.nat{background:var(--pi)}
+
+/* celular */
+.fone{position:absolute;width:440px;height:870px;background:#111;border-radius:58px;padding:14px;box-shadow:0 40px 90px rgba(40,30,0,.28),0 0 0 2px #2a2a2a}
+.fone .scr{position:relative;width:100%;height:100%;border-radius:46px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.fone .sb{display:flex;justify-content:space-between;padding:14px 30px 6px;font:700 17px/1 Montserrat,Arial;color:#111;flex:none}
+.fone .notch{position:absolute;left:50%;top:10px;width:120px;height:32px;margin-left:-60px;border-radius:20px;background:#111;z-index:3}
+.fone .ap{display:flex;align-items:center;gap:12px;padding:10px 18px 12px;border-bottom:1px solid #eee;flex:none;font:700 20px/1.2 Montserrat,Arial}
+.fone .ap small{display:block;font-weight:500;font-size:14px;color:#888}
+.av{width:44px;height:44px;border-radius:50%;flex:none;background:#fff url(assets/pi-logo.webp) center/72% no-repeat;box-shadow:0 0 0 1px #e3e3e3}
+.av.j{background:#d9c3a5;color:#4a3412;display:flex;align-items:center;justify-content:center;font:800 18px/1 Montserrat;box-shadow:none}
+.av.p{background:#3a2400;color:#fff;display:flex;align-items:center;justify-content:center;font:800 18px/1 Montserrat;box-shadow:none}
+.fone.wa .ap{background:var(--wa);color:#fff;border:0}
+.fone.wa .ap small{color:#d7f3ea}
+.fone.wa .sb{background:var(--wa);color:#fff}
+.fone.wa .scr{background:var(--wa-bg)}
+
+/* conversa */
+.chat{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:16px 16px 14px;overflow:hidden}
+.bl{max-width:84%;padding:11px 15px 9px;border-radius:18px;font:500 19px/1.38 Montserrat,Arial;color:#1d1d1d;background:#fff;align-self:flex-start;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.bl.eu{align-self:flex-end;background:var(--wa-out)}
+.bl .hr{display:block;text-align:right;font-size:12.5px;color:#888;margin-top:3px}
+.bl a{color:#1f63a8;text-decoration:underline}
+.bl.dm{background:#efefef;border-radius:22px}
+.bl.dm.eu{background:#3797f0;color:#fff}
+.bl .card{display:block;margin:4px -6px 4px;border-radius:12px;overflow:hidden;background:#fff;border:1px solid #e4e4e4}
+.bl .card i{display:block;height:110px;background:linear-gradient(120deg,#2f3514,#5c672a 60%,#7f8c3d);position:relative}
+.bl .card i::after{content:"";position:absolute;left:-10%;right:-10%;top:55%;height:26px;background:var(--pi-y);border-radius:50%;transform:rotate(-7deg)}
+.bl .card b{display:block;padding:8px 12px 2px;font-size:17px}
+.bl .card small{display:block;padding:0 12px 10px;color:#888;font-size:14px}
+.dig{align-self:flex-start;background:#fff;border-radius:18px;padding:14px 18px;display:flex;gap:6px}
+.dig i{width:9px;height:9px;border-radius:50%;background:#9a9a9a;animation:dg 1s infinite}
+.dig i:nth-child(2){animation-delay:.15s}.dig i:nth-child(3){animation-delay:.3s}
+@keyframes dg{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+.dia{align-self:center;background:#fff;border-radius:9px;padding:5px 12px;font:700 13px/1 Montserrat;color:#666;letter-spacing:.06em;text-transform:uppercase}
+
+/* Instagram */
+.ig-post{flex:1;overflow:hidden}
+.ig-h{display:flex;align-items:center;gap:10px;padding:10px 14px;font:700 17px/1 Montserrat}
+.ig-h .av{width:36px;height:36px}
+.ig-img{height:400px;background:linear-gradient(135deg,#2f3514,#5c672a 55%,#7f8c3d);position:relative;overflow:hidden;color:#fff;padding:34px 30px}
+.ig-img::after{content:"";position:absolute;left:-15%;right:-15%;top:62%;height:50px;background:var(--pi-y);border-radius:50%;transform:rotate(-8deg)}
+.ig-img .tg{font:800 15px/1 Montserrat;letter-spacing:.18em;text-transform:uppercase;color:var(--pi-y)}
+.ig-img .tt{font:800 46px/1.04 Montserrat;letter-spacing:-.04em;margin-top:14px;max-width:340px}
+.ig-img .st{font:600 17px/1.35 Montserrat;margin-top:12px;color:#eef0e0;max-width:300px}
+.ig-ac{display:flex;gap:18px;padding:12px 16px 4px;font-size:26px}
+.ig-ac svg{width:30px;height:30px;fill:none;stroke:#111;stroke-width:2}
+.ig-ac svg.on{fill:#ed4956;stroke:#ed4956}
+.ig-tx{padding:2px 16px;font:500 16.5px/1.4 Montserrat;color:#222}
+.ig-tx b{font-weight:800}
+.ig-cm{padding:8px 16px 0;display:flex;flex-direction:column;gap:9px}
+.ig-cm div{display:flex;gap:10px;align-items:flex-start;font:500 16.5px/1.35 Montserrat}
+.ig-cm .av{width:30px;height:30px;font-size:13px}
+.ig-cm .rp{margin-left:40px}
+
+/* janela de navegador */
+.jan{position:absolute;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 40px 90px rgba(40,30,0,.22),0 0 0 1px #d6d6d0;display:flex;flex-direction:column}
+.jan .chrome{display:flex;align-items:center;gap:14px;padding:12px 16px;background:#ecece8;border-bottom:1px solid #d9d9d3;flex:none}
+.jan .dots{display:flex;gap:8px}.jan .dots i{width:13px;height:13px;border-radius:50%;background:#d0d0ca}
+.jan .dots i:first-child{background:#f26b5b}.jan .dots i:nth-child(2){background:#f6be4f}.jan .dots i:nth-child(3){background:#5ec26a}
+.jan .url{flex:1;background:#fff;border-radius:9px;padding:6px 16px;font:500 16px/1.2 Montserrat;color:#666}
+.jan .url b{color:#222;font-weight:700}
+.jan .vp{flex:1;position:relative;overflow:hidden;background:#f7f7f4}
+.sim{position:absolute;right:12px;bottom:10px;z-index:9;font:800 11px/1 Montserrat;letter-spacing:.14em;text-transform:uppercase;color:rgba(0,0,0,.45);background:rgba(255,255,255,.85);border:1px dashed rgba(0,0,0,.25);border-radius:5px;padding:4px 8px}
+
+/* peças de interface da plataforma */
+.ui{font:500 18px/1.45 Montserrat,Arial;color:#1f1f1f}
+.ui .nav{display:flex;align-items:center;gap:28px;padding:14px 28px;background:#fff;border-bottom:1px solid var(--line)}
+.ui .logo{display:flex;align-items:center;gap:10px;font:800 21px/1 Montserrat;color:var(--pi-d)}
+.ui .logo i{width:38px;height:33px;background:url(assets/pi-logo.webp) center/contain no-repeat}
+.ui .links{display:flex;gap:22px;font-size:16px;color:#555;font-weight:600}
+.ui .links .on{color:#111;box-shadow:inset 0 -3px var(--pi)}
+.ui .me{margin-left:auto}
+.ui .pad{padding:28px}
+.ui .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:700 18px/1 Montserrat;border-radius:11px;padding:15px 24px;background:#1d1d1d;color:#fff;white-space:nowrap}
+.ui .btn.pi{background:var(--pi)}.ui .btn.y{background:var(--pi-y);color:#2d2200}.ui .btn.gh{background:#ecece7;color:#333}
+.ui .card{background:#fff;border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 0 0 1px rgba(0,0,0,.05)}
+.ui .chip{display:inline-flex;align-items:center;gap:5px;font:700 13px/1 Montserrat;border-radius:99px;padding:6px 11px;background:#f1f1ed;color:#555;white-space:nowrap}
+.ui .chip.pi{background:var(--pi-l);color:var(--pi-d)}.ui .chip.ok{background:#e0f4f1;color:#16776a}.ui .chip.lk{background:#fde8ea;color:#c0283c}
+.ui .bar{height:10px;border-radius:99px;background:#e9e9e4;overflow:hidden}.ui .bar i{display:block;height:100%;background:var(--pi);border-radius:99px;width:0}
+.ui .thumb{border-radius:13px;position:relative;overflow:hidden;aspect-ratio:16/9;display:flex;align-items:flex-end;padding:14px;color:#fff;font:800 19px/1.15 Montserrat;letter-spacing:-.02em}
+.ui .thumb>*{position:relative;z-index:1}
+.ui .thumb small{display:block;font-weight:600;font-size:13px;opacity:.85;letter-spacing:0;margin-top:3px}
+.ui .thumb .lk{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.66);display:flex;align-items:center;justify-content:center;z-index:2}
+.ui .thumb.locked::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.28);z-index:1}
+.t1{background:radial-gradient(circle at 80% 20%,#fbb52099,transparent 45%),linear-gradient(135deg,#5c672a,#2f3514)}
+.t2{background:radial-gradient(circle at 20% 30%,#ffffff33,transparent 40%),linear-gradient(135deg,#c98a10,#7a4c00)}
+.t3{background:radial-gradient(circle at 75% 75%,#7f8c3d88,transparent 45%),linear-gradient(135deg,#3a2400,#1c1408)}
+.t4{background:radial-gradient(circle at 30% 80%,#fbb52066,transparent 45%),linear-gradient(135deg,#4d5a6b,#232b36)}
+.t5{background:radial-gradient(circle at 70% 30%,#ffffff2e,transparent 40%),linear-gradient(135deg,#8a9a4a,#4b5520)}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* checkout */
+.ck{display:grid;grid-template-columns:1fr 1.05fr;gap:0;height:100%}
+.ck .l{background:#fff;padding:40px 40px;border-right:1px solid #eee}
+.ck .r{padding:40px 44px;background:#f7f8fb}
+.ck .tabs{display:flex;gap:10px;margin:18px 0 22px}
+.ck .tabs span{flex:1;text-align:center;padding:15px 0;border:2px solid #e1e3ea;border-radius:12px;font:700 18px/1 Montserrat;color:#555;background:#fff;transition:all .3s}
+.ck .tabs span.on{border-color:#0030b9;color:#0030b9;background:#eef2ff}
+.ck .fld{border:1.5px solid #e1e3ea;border-radius:10px;padding:12px 15px;margin-bottom:12px;font:500 17px/1.2 Montserrat;color:#333;background:#fff}
+.ck .fld small{display:block;color:#999;font-size:12.5px;margin-bottom:4px}
+.ck .qr{width:190px;height:190px;margin:8px auto 14px;background:conic-gradient(#222 25%,#fff 0 50%,#222 0 75%,#fff 0) 0 0/19px 19px;border:10px solid #fff;outline:1px solid #ddd}
+.ck .ok{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.97);font:800 40px/1.2 Montserrat;color:#16776a;gap:18px;opacity:0}
+.ck .ok i{width:120px;height:120px;border-radius:50%;background:#16a37f;display:flex;align-items:center;justify-content:center}
+.ck .ok i svg{width:64px;height:64px;stroke:#fff;stroke-width:3.4}
+
+/* e-mail */
+.mail{display:grid;grid-template-columns:330px 1fr;height:100%}
+.mail .lst{background:#fff;border-right:1px solid #eee}
+.mail .it{padding:16px 20px;border-bottom:1px solid #f0f0f0;font:500 15px/1.35 Montserrat;color:#666}
+.mail .it b{display:block;color:#111;font-size:16px}
+.mail .it.on{background:var(--pi-yl);border-left:5px solid var(--pi-y)}
+.mail .rd{padding:34px 48px;background:#fff;font:500 19px/1.55 Montserrat;color:#333;overflow:hidden}
+.mail .rd h4{font:800 28px/1.2 Montserrat;letter-spacing:-.02em;color:#111;margin-bottom:6px}
+.mail .rd .de{font-size:15px;color:#888;margin-bottom:22px}
+.mail .rd p{margin-bottom:14px}
+
+/* bastidor: o dinheiro */
+.moeda{position:absolute;left:760px;top:250px;width:400px;height:150px;border-radius:24px;background:linear-gradient(135deg,#fbb520,#ffac13 60%,#fe7003);color:#2a1600;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 30px 80px rgba(251,181,32,.35)}
+.moeda small{font:800 16px/1 Montserrat;letter-spacing:.2em;text-transform:uppercase}
+.moeda b{font:900 64px/1.1 Montserrat;letter-spacing:-.03em}
+.conta{position:absolute;top:600px;width:370px;height:300px;border-radius:20px;background:#2c2c2c;border:2px solid #3a3a3a;color:#fff;padding:24px 26px;overflow:visible}
+.conta .pc{font:900 72px/1 Montserrat;letter-spacing:-.04em;color:var(--pi-y)}
+.conta .nm{font:800 25px/1.2 Montserrat;margin-top:10px}
+.conta .vl{font:700 30px/1 Montserrat;color:#e9e9e9;margin-top:14px}
+.conta .ob{font:500 17px/1.35 Montserrat;color:#aaa;margin-top:10px}
+.conta.trib{border-style:dashed;background:#252525}
+.conta.trib .pc{color:#c9b48f}
+.nota{position:absolute;left:24px;right:24px;top:210px;background:#fff;color:#222;border-radius:10px;padding:14px 16px;font:600 15px/1.35 Montserrat;box-shadow:0 18px 40px rgba(0,0,0,.45);opacity:0}
+.nota b{display:block;font:800 16px/1.2 Montserrat;letter-spacing:.06em;text-transform:uppercase;color:#5c672a}
+.nota em{font-style:normal;display:inline-block;margin-top:6px;color:#16776a;font-weight:800}
+
+/* fluxo técnico */
+.no{position:absolute;width:300px;padding:24px 22px;border-radius:18px;background:#2c2c2c;border:2px solid #444;color:#fff;text-align:center}
+.no b{display:block;font:800 26px/1.2 Montserrat}
+.no span{display:block;font:500 17px/1.35 Montserrat;color:#bbb;margin-top:8px}
+.no.nos{border-color:var(--orange)}
+
+/* tópicos grandes */
+.lista{position:absolute;display:flex;flex-direction:column;gap:16px}
+.lista div{display:flex;gap:18px;align-items:flex-start;background:#fff;border-radius:16px;padding:20px 24px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 0 0 1px rgba(0,0,0,.05);font:600 23px/1.35 Montserrat;color:#222}
+.lista div i{flex:none;font-style:normal;font:800 15px/1 Montserrat;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--pi);border-radius:8px;padding:8px 10px;min-width:118px;text-align:center}
+.lista div i.wa{background:var(--wa)}.lista div i.ml{background:#5a6b84}.lista div i.as{background:#0030b9}.lista div i.nf{background:#8a7a5a}
+.lista div small{display:block;font:500 17px/1.3 Montserrat;color:#777;margin-top:3px}
+
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="sky" class="layer"></div>
+  <canvas id="gl" class="layer" width="1920" height="1080"></canvas>
+  <div id="imgs" class="layer"></div>
+  <canvas id="fx" class="layer" width="1920" height="1080"></canvas>
+  <div id="dark" class="layer"></div>
+  <div id="tint" class="layer"></div>
+  <div id="glow" class="layer"></div>
+  <div id="vignette" class="layer"></div>
+  <canvas id="grain" class="layer" width="480" height="270"></canvas>
+  <div id="ui" class="layer"></div>
+  <div id="flash" class="layer"></div>
+  <div id="toast"></div>
+  <div id="hint">ESPAÇO PARA COMEÇAR</div>
+</div>
+<div id="ed"><button data-a="sair">✕ Sair</button><button data-a="prev">◀</button><b id="edn"></b><button data-a="next">▶</button><button data-a="lista">☰ Slides</button><button data-a="salvar">💾 Salvar</button><button data-a="zerar">↺ Zerar</button></div>
+<div id="edp"><div id="edpt"><textarea id="edtx" rows="2" placeholder="Texto (Enter = nova linha)"></textarea><input id="edref" placeholder="Referência"></div>
+  <div class="row"><button data-a="texto">✔ Aplicar texto</button><button data-a="oculta">👁 Ocultar/Revelar</button><button data-a="menor">A−</button><button data-a="maior">A+</button><button data-a="desfaz">↶ Original</button><button data-a="fecha">Fechar</button></div></div>
+<div id="edl"></div>
+
+<script src="lib/gsap.min.js"></script>
+<script src="ajustes.js" onerror="0"></script>
+<script type="module">
+const THREE=(()=>{return null;})();
+// Configuração do projeto. Sai do CONCEITO.md.
+const CONFIG={
+  titulo:'PI Academy: a jornada de quem chega',
+  slug:'jornada-pi-academy',
+  palco:{w:1920,h:1080},
+  three:false,                // sem 3D: tudo aqui é interface plana (CONCEITO.md, seção 3)
+  sons:{pop:false,notif:false,click:false,digita:false,moeda:false,sino:false,whoosh:false,relogio:false,bastidor:true},
+  imagens:[],
+};
+
+// ---------- palco ----------
+const $=s=>document.querySelector(s), stage=$('#stage'), ui=$('#ui');
+// palco: CONFIG.palco = {w,h}; 1920x1080 se não vier (vertical, por exemplo, é {w:1080,h:1920})
+const W=(CONFIG.palco||{}).w||1920,H=(CONFIG.palco||{}).h||1080;
+stage.style.width=W+'px';stage.style.height=H+'px';['#gl','#fx'].forEach(s=>{$(s).width=W;$(s).height=H});
+function fit(){gsap.set(stage,{xPercent:-50,yPercent:-50,scale:Math.min(innerWidth/W,innerHeight/H)})}
+addEventListener('resize',fit);
+
+// ---------- som ----------
+// sons: CONFIG.sons = {nome: true se for ambiente em loop}; arquivos em sons/NOME.mp3
+const S={};const LOOPS=Object.keys(CONFIG.sons).filter(n=>CONFIG.sons[n]);
+Object.keys(CONFIG.sons).forEach(n=>{S[n]=new Audio('sons/'+n+'.mp3');S[n].preload='auto'});
+LOOPS.forEach(n=>S[n].loop=true);
+let MUTED=false;
+function toggleMute(){MUTED=!MUTED;Object.values(S).forEach(a=>a.muted=MUTED);toast(MUTED?'SOM DESLIGADO':'SOM LIGADO')}
+function toast(t){const e=$('#toast');e.textContent=t;gsap.fromTo(e,{opacity:1},{opacity:0,duration:.6,delay:1})}
+function sfx(n,v=.8){if(MUTED||!S[n])return;const a=S[n].cloneNode();a.volume=v;a.play().catch(()=>{});return a}
+function amb(n,v,d=2){const a=S[n];if(!a)return;if(a.paused&&v>0){a.volume=0;a.play().catch(()=>{})}gsap.to(a,{volume:v,duration:d,overwrite:true,onComplete:()=>{if(v===0)a.pause()}})}
+function ambOff(d=1.5,keep=[]){LOOPS.filter(n=>!keep.includes(n)).forEach(n=>{if(!S[n].paused)amb(n,0,d)})}
+
+// ---------- grão ----------
+(function(){const c=$('#grain'),g=c.getContext('2d');let t=0;function f(){if(++t%2==0){const d=g.createImageData(480,270);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0)}requestAnimationFrame(f)}f()})();
+
+// ---------- partículas 2D ----------
+// ember, dust e luz vêm prontas; o projeto cria as suas com FX.tipos.NOME=(p,g)=>{...} (p: x,y,z,p; g: contexto 2D)
+const FX={type:'none',amt:0,list:[],tipos:{}};
+for(let i=0;i<260;i++)FX.list.push({x:Math.random()*W,y:Math.random()*H,z:Math.random(),p:Math.random()*6.28});
+(function(){const c=$('#fx'),g=c.getContext('2d');function f(){g.clearRect(0,0,W,H);const n=Math.floor(FX.list.length*FX.amt);
+  for(let i=0;i<n;i++){const p=FX.list[i];
+    if(FX.type==='ember'){p.y-=1.5+p.z*4;p.x+=Math.sin(p.p+=.05)*1.4;if(p.y<-10){p.y=H+10;p.x=Math.random()*W}
+      g.fillStyle=`rgba(255,${140+p.z*80|0},40,${.4+p.z*.6})`;g.shadowColor='#ff8a1f';g.shadowBlur=12;g.beginPath();g.arc(p.x,p.y,1.2+p.z*3,0,7);g.fill()}
+    else if(FX.type==='dust'){p.x+=.3+p.z*.8;p.y+=Math.sin(p.p+=.01)*.3;if(p.x>W+10){p.x=-10;p.y=Math.random()*H}
+      g.fillStyle=`rgba(255,230,190,${.15+p.z*.35})`;g.shadowBlur=0;g.beginPath();g.arc(p.x,p.y,.8+p.z*2.4,0,7);g.fill()}
+    else if(FX.type==='luz'){p.y-=.4+p.z*.9;if(p.y<-10){p.y=H+10;p.x=Math.random()*W}
+      g.fillStyle=`rgba(255,214,140,${.2+p.z*.5})`;g.shadowColor='#ffc24a';g.shadowBlur=18;g.beginPath();g.arc(p.x,p.y,1+p.z*3.5,0,7);g.fill()}
+    else if(FX.tipos[FX.type])FX.tipos[FX.type](p,g)}
+  g.shadowBlur=0;requestAnimationFrame(f)}f()})();
+function particles(type,amt=1,d=1.5){if(type!=='none')FX.type=type;gsap.to(FX,{amt:type==='none'?0:amt,duration:d,overwrite:true})}
+
+// ---------- utilidades ----------
+let PEND=[];const _dc=gsap.delayedCall.bind(gsap);gsap.delayedCall=(...a)=>{const t=_dc(...a);PEND.push(t);return t};
+function killPending(){PEND.forEach(t=>t.kill());PEND=[]}
+function clearUI(){gsap.killTweensOf('#ui *');ui.innerHTML=''}
+let KEY=0;const nk=()=>cur+':'+KEY;
+let OV={el:{},skip:{}};
+try{if(window.AJUSTES)OV=JSON.parse(JSON.stringify(window.AJUSTES))}catch(e){}
+try{const s=localStorage.getItem('ajustes-'+CONFIG.slug);if(s)OV=JSON.parse(s)}catch(e){}
+OV.el=OV.el||{};OV.skip=OV.skip||{};
+const ovT=(k,f,c='t')=>(OV.el[k]&&OV.el[k][c]!=null)?OV.el[k][c]:f;
+function aplica(n){const o=OV.el[n.dataset.k]||{};n.style.translate=`${o.x||0}px ${o.y||0}px`;n.style.scale=o.s||1;n.classList.toggle('oculto',!!o.h)}
+function el(html,tipo=''){const t=document.createElement('div');t.innerHTML=html.trim();const n=t.firstChild;n.dataset.k=cur+':'+(KEY++);if(tipo)n.dataset.tipo=tipo;aplica(n);ui.appendChild(n);return n}
+function flash(o=.9){gsap.fromTo('#flash',{opacity:o},{opacity:0,duration:.7})}
+function shake(i=12,d=.5){gsap.fromTo(stage,{x:0,y:0},{x:()=>gsap.utils.random(-i,i),y:()=>gsap.utils.random(-i,i),duration:.05,repeat:Math.round(d/.05),yoyo:true,onComplete:()=>gsap.set(stage,{x:0,y:0})})}
+function dark(v,d=1.2){return gsap.to('#dark',{opacity:v,duration:d})}
+function tint(color,v,d=1){$('#tint').style.background=color;return gsap.to('#tint',{opacity:v,duration:d})}
+function glow(v,d=2){return gsap.to('#glow',{opacity:v,duration:d})}
+// imagens: CONFIG.imagens = ['nome', ...]; arquivos em assets/NOME.jpg; id #i-NOME
+CONFIG.imagens.forEach(n=>{const i=document.createElement('img');i.id='i-'+n;i.className='full';i.src='assets/'+n+'.jpg';i.alt='';$('#imgs').appendChild(i)});
+const IMGS=[...document.querySelectorAll('#imgs img')];
+function img(id,{d=1.6,kb='in',filter='brightness(.8)'}={}){const e=$('#i-'+id);
+  IMGS.filter(x=>x!==e).forEach(x=>gsap.to(x,{opacity:0,duration:d}));if(!e)return;
+  gsap.to(e,{opacity:1,duration:d});
+  const z=kb==='in'?[1.04,1.16]:kb==='out'?[1.18,1.04]:[1.1,1.1];
+  gsap.fromTo(e,{scale:z[0],xPercent:kb==='pan'?-3:0,filter:'brightness(.3)'},{scale:z[1],xPercent:kb==='pan'?3:0,filter,duration:14,ease:'none'});return e}
+function keepImg(id,o){if(+getComputedStyle($('#i-'+id)).opacity<.5)img(id,o)}
+function noImg(d=1.2){IMGS.forEach(x=>gsap.to(x,{opacity:0,duration:d}))}
+function title(txt,{y=400,size=150,kick='',cls='',from='scale',font='',som='boom'}={}){txt=ovT(nk(),txt);
+  const n=el(`<div class="title ${cls}" style="top:${y}px;font-size:${size}px;${font?'font-family:'+font:''}">${kick?`<div class="kicker" style="font-size:${Math.max(30,size*.24)}px;margin-bottom:18px">${kick}</div>`:''}<div class="t">${txt}</div></div>`,'t');
+  const t=n.querySelector('.t');
+  if(from==='scale')gsap.from(t,{scale:1.5,opacity:0,filter:'blur(20px)',duration:1.1,ease:'power3.out'});
+  else if(from==='letters'){t.innerHTML=txt.split('<br>').map(l=>l.split(' ').map(w=>`<span style="display:inline-block;white-space:nowrap">${[...w].map(c=>`<span class="ch">${c}</span>`).join('')}</span>`).join(' ')).join('<br>');
+    gsap.from(t.querySelectorAll('.ch'),{opacity:0,y:40,rotateX:-80,duration:.6,stagger:.035,ease:'back.out(2)'})}
+  else if(from==='up')gsap.from(t,{y:60,opacity:0,duration:1,ease:'power3.out'});
+  else if(from==='slam'){gsap.from(t,{scale:3,opacity:0,duration:.45,ease:'power4.in',onComplete:()=>{shake(16,.35);sfx(som,.8)}})}
+  if(kick)gsap.from(n.querySelector('.kicker'),{opacity:0,y:-20,duration:.8});
+  return n}
+function verse(txt,ref,{y=330,delay=0}={}){txt=ovT(nk(),txt);ref=ovT(nk(),ref,'r');const n=el(`<div class="verse" style="top:${y}px">“${txt}”<span class="ref">${ref}</span></div>`,'v');
+  gsap.from(n,{opacity:0,y:30,filter:'blur(10px)',duration:1.4,delay,ease:'power2.out'});return n}
+function fadeUI(d=.6){gsap.to('#ui > *',{opacity:0,duration:d})}
+
+// ===== modulos/jornada.js =====
+// ===== componentes da jornada (CONCEITO.md): trilha, bastidor, legenda, selo, celular, janela, conversa =====
+const at=(t,fn)=>gsap.delayedCall(t,fn);
+const ICO={
+  ok:'<svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+  lock:'<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
+  open:'<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 017.6-1.8"/></svg>',
+  play:'<svg class="ic" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>',
+  heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9a5 5 0 019-3 5 5 0 019 3c-2 4.6-9 9-9 9z"/></svg>',
+  com:'<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-11.6 7.2L4 20l1-4.6A8 8 0 1121 12z"/></svg>',
+  send:'<svg viewBox="0 0 24 24"><path d="M21 4L3 11l7 3 3 7z"/></svg>',
+};
+
+// ---- camadas fixas: o bastidor (abaixo das telas) e a trilha (acima do bastidor) ----
+const ESTACOES=['Post','Direct','Página e pagamento','Boas-vindas','Bastidores','Aulas','Se parar','Diagnóstico','Mentoria','Acesso'];
+const X0=150,DX=180;
+(function(){
+  const b=document.createElement('div');b.id='bast';b.className='layer';$('#dark').before(b);
+  const t=document.createElement('div');t.id='trilha';
+  let d=`M${X0-110} 61`;ESTACOES.forEach((_,i)=>{const x=X0+i*DX;d+=` C${x-DX/2} ${i%2?40:82}, ${x-DX/2} ${i%2?82:40}, ${x} 61`});d+=` L${X0+9*DX+110} 61`;
+  t.innerHTML=`<svg width="1920" height="150"><path d="${d}" fill="none" stroke="#e4dccb" stroke-width="10" stroke-linecap="round"/><path id="trilhaFeita" d="${d}" fill="none" stroke="#fbb520" stroke-width="10" stroke-linecap="round"/></svg>`+
+    ESTACOES.map((n,i)=>`<div class="est" style="left:${X0+i*DX}px"><i>${i+1}</i><span>${n}</span></div>`).join('');
+  $('#dark').before(t);
+  const p=$('#trilhaFeita'),L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.dataset.L=L;
+})();
+// n: 0 esconde a trilha; 1 a 10 acende a estação; 11 acende todas
+function etapa(n,d=1){
+  const t=$('#trilha');gsap.to(t,{opacity:n?1:0,duration:.6,overwrite:true});
+  t.querySelectorAll('.est').forEach((e,i)=>{e.classList.toggle('feita',i<n-1||n>10);e.classList.toggle('agora',i===n-1)});
+  const p=$('#trilhaFeita'),L=+p.dataset.L,tot=2*110+9*DX,x=n>10?tot:(n?110+(n-1)*DX:0);
+  gsap.to(p,{strokeDashoffset:L*(1-x/tot),duration:d,ease:'power2.inOut',overwrite:true});
+}
+function bast(on,d=1.2){document.body.classList.toggle('bast',on);gsap.to('#bast',{opacity:on?1:0,duration:d});if(on)amb('bastidor',.18,2);else ambOff(1.5)}
+
+// ---- legenda à esquerda: kicker, frase, apoio (todos editáveis) ----
+function cap(k,h,{x=110,y=330,w=600,p=''}={}){
+  h=ovT(nk(),h);const n=el(`<div class="cap" style="left:${x}px;top:${y}px;width:${w}px"><div class="k">${k}</div><div class="h t">${h}</div>${p?`<div class="p">${p}</div>`:''}</div>`,'t');
+  gsap.from(n.children,{opacity:0,y:30,duration:.8,stagger:.15,ease:'power3.out'});return n}
+// selo "a decidir" (disc: o discreto, "a confirmar")
+function selo(txt,{x=110,y=760,rot=-3,t=.9,disc=false,rot0=0,cab}={}){
+  txt=ovT(nk(),txt);const n=el(`<div class="selo${disc?' disc':''}" style="left:${x}px;top:${y}px;transform:rotate(${rot}deg)"><b>${cab||(disc?'a confirmar com o contador':'a decidir')}</b><span class="t">${txt}</span></div>`,'t');
+  gsap.set(n,{opacity:0});
+  at(t,()=>{gsap.fromTo(n,{opacity:0,scale:disc?1:1.8},{opacity:1,scale:1,duration:disc?.8:.32,ease:disc?'power2.out':'power4.in',onComplete:()=>{if(!disc){shake(5,.2)}}});if(!disc)sfx('click',.9)});
+  return n}
+function tag(txt,x,y,{nat=false,t=0}={}){const n=el(`<div class="nosso${nat?' nat':''}" style="left:${x}px;top:${y}px">${txt}</div>`);gsap.from(n,{opacity:0,y:-10,duration:.5,delay:t});return n}
+
+// ---- celular e janela ----
+function fone({x=1180,y=185,cls='',ap='',hora='20:14',s=1,from='up'}={}){
+  const n=el(`<div class="fone ${cls}" style="left:${x}px;top:${y}px;transform:scale(${s});transform-origin:top left"><div class="scr"><div class="notch"></div><div class="sb"><span>${hora}</span><span>●●● ▮</span></div>${ap}</div></div>`);
+  if(from==='up')gsap.from(n,{y:120,opacity:0,duration:.9,ease:'power3.out'});
+  return n.querySelector('.scr')}
+const apWa=(nome='PI Academy',sub='conta comercial')=>`<div class="ap"><div class="av"></div><div>${nome}<small>${sub}</small></div></div>`;
+const apDm=()=>`<div class="ap"><div class="av"></div><div>piacademy<small>PI Academy</small></div></div>`;
+function janela({x=730,y=190,w=1090,h=840,url='',html='',sim=true,from='up'}={}){
+  const n=el(`<div class="jan" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">${url}</div></div><div class="vp">${html}${sim?'<span class="sim">simulação</span>':''}</div></div>`);
+  if(from==='up')gsap.from(n,{y:100,opacity:0,duration:.9,ease:'power3.out'});
+  return n}
+
+// ---- conversa: as bolhas chegam uma a uma (de: 'ela' é a Júlia, o resto é a PI Academy) ----
+// itens: [{de,t,h,p,dig,dm,card,dia}] ; p = segundos até a próxima ; dig = mostrar "digitando" antes
+function conversa(scr,itens,{t0=.8,passo=1.6,dm=false}={}){
+  const c=document.createElement('div');c.className='chat';scr.appendChild(c);
+  let t=t0;
+  itens.forEach(it=>{
+    if(it.dia){const d=document.createElement('div');d.className='dia';d.textContent=it.dia;d.style.display='none';c.appendChild(d);at(t,()=>{d.style.display='';c.appendChild(d)});t+=.3;return}
+    const b=document.createElement('div');b.className='bl'+(it.de==='ela'?' eu':'')+(dm?' dm':'');
+    b.innerHTML=(it.card?`<span class="card"><i></i><b>${it.card}</b><small>página do curso · PI Academy</small></span>`:'')+it.t+(it.h?`<span class="hr">${it.h}${it.de==='ela'?' ✓✓':''}</span>`:'');
+    b.style.display='none';c.appendChild(b);
+    let dg=null;
+    if(it.dig&&it.de!=='ela'){dg=document.createElement('div');dg.className='dig';dg.innerHTML='<i></i><i></i><i></i>';dg.style.display='none';c.appendChild(dg);
+      at(t,()=>{dg.style.display='flex'});t+=.9}
+    at(t,()=>{if(dg)dg.remove();b.style.display='';c.appendChild(b);gsap.from(b,{opacity:0,y:24,scale:.96,duration:.4,ease:'back.out(1.6)'});sfx(it.de==='ela'?'pop':'notif',.55)});
+    t+=it.p||passo;
+  });
+  return t}
+
+// Uma batida por toque de ESPAÇO. A fala de cada uma está no roteiro.md, na mesma ordem.
+// Componentes em modulos/jornada.js: etapa, bast, cap, selo, tag, fone, janela, conversa, at.
+function cena(est,b=false){clearUI();dark(0,.8);glow(0,.5);particles('none',0,.5);etapa(est);bast(b)}
+const NAV=(on='Meus cursos')=>`<div class="nav"><span class="logo"><i></i>PI Academy</span><span class="links">${['Início','Meus cursos','Cursos','Comunidade'].map(l=>`<span class="${l===on?'on':''}">${l}</span>`).join('')}</span><span class="av j me" style="width:40px;height:40px;font-size:15px">JS</span></div>`;
+const AULAS=['Por que contar histórias','A história e quem ouve','Contar, perguntar, ouvir','Recontar em grupo','Levar para a sua igreja'];
+const VITRINE=[['t3','Antropologia para o campo transcultural','Missões e Cultura'],['t2','Captação de recursos para a missão','Gestão e Liderança'],['t4','Empreender com propósito','Empreendedorismo']];
+const thumbLk=([c,n,a])=>`<div><div class="thumb ${c} locked"><span class="lk">${ICO.lock.replace('class="ic"','class="ic" style="color:#fff"')}</span><span>${n}<small>${a}</small></span></div></div>`;
+function cursor(n,x0,y0,x1,y1,t=1){const c=document.createElement('div');c.style.cssText=`position:absolute;left:${x0}px;top:${y0}px;width:34px;height:34px;z-index:20`;
+  c.innerHTML='<svg viewBox="0 0 24 24" width="34" height="34"><path d="M4 2l16 10-7 1.5L9.5 21z" fill="#111" stroke="#fff" stroke-width="1.5"/></svg>';n.appendChild(c);
+  gsap.to(c,{left:x1,top:y1,duration:1,delay:t,ease:'power2.inOut'});return c}
+const pulsa=(e,t)=>at(t,()=>{sfx('click',.9);gsap.fromTo(e,{scale:.93},{scale:1,duration:.35,ease:'back.out(3)'})});
+
+const BEATS=[
+ // 0 espera
+ {n:'espera',f(){clearUI();dark(1,.3);etapa(0);bast(false);ambOff(.5);glow(0,.3);$('#hint').style.display='block'}},
+
+ // ---------- abertura ----------
+ {n:'abertura',f(){cena(0);
+   const n=el(`<div style="position:absolute;left:0;right:0;top:250px;text-align:center"><div style="width:190px;height:166px;margin:0 auto 40px;background:url(assets/pi-logo.webp) center/contain no-repeat"></div></div>`);
+   gsap.from(n,{opacity:0,scale:.85,duration:1.2,ease:'power3.out'});
+   title('Do post ao fim do acesso',{y:520,size:96,kick:'PI Academy · a jornada de quem chega',from:'up'});
+   const s=el(`<div style="position:absolute;left:0;right:0;top:760px;text-align:center;font:600 30px/1.4 Montserrat;color:#777">O que a pessoa vê, o que acontece por trás, e o que a mesa ainda decide</div>`);
+   gsap.from(s,{opacity:0,y:20,duration:1,delay:1})}},
+ {n:'a trilha',f(){cena(0);gsap.set('#trilhaFeita',{strokeDashoffset:+$('#trilhaFeita').dataset.L});etapa(11,3.2);
+   title('Dez passos, uma pessoa',{y:400,size:92,kick:'vamos seguir a Júlia',from:'up'});
+   const s=el(`<div style="position:absolute;left:0;right:0;top:600px;text-align:center;font:600 30px/1.4 Montserrat;color:#777">Aluna fictícia. Curso de exemplo: Nações e Narrações, R$ 1.000.</div>`);gsap.from(s,{opacity:0,duration:1,delay:1.2});
+   const leg=el(`<div style="position:absolute;left:0;right:0;top:760px;display:flex;justify-content:center;gap:40px;font:700 22px/1 Montserrat;color:#555"><span style="display:flex;align-items:center;gap:12px"><b style="display:inline-block;padding:8px 12px;border:3px solid #fe7003;border-radius:8px;color:#fe7003;font-size:15px;letter-spacing:.18em">A DECIDIR</b> ponto que a mesa escolhe hoje</span><span style="display:flex;align-items:center;gap:12px"><b style="display:inline-block;padding:8px 12px;background:#fe7003;border-radius:6px;color:#fff;font-size:15px;letter-spacing:.08em">AJUSTE NOSSO</b> montamos sobre a plataforma</span></div>`);
+   gsap.from(leg,{opacity:0,y:20,duration:.8,delay:2.2})}},
+
+ // ---------- 1. post ----------
+ {n:'1 o post',f(){cena(1);
+   cap('Dia 0 · 20h14 · Instagram','A Júlia vê um post da <em>PI Academy</em>',{p:'Na conta única da PI Academy, em collab com o professor.'});
+   const s=fone({ap:`<div class="ig-post"><div class="ig-h"><div class="av"></div>piacademy <span style="color:#888;font-weight:500">· com o professor</span></div>
+     <div class="ig-img"><div class="tg">Curso com mentoria</div><div class="tt">Nações e Narrações</div><div class="st">Como contar a história de Deus para quem nunca ouviu.</div></div>
+     <div class="ig-ac">${ICO.heart.replace('<svg','<svg id="cor"')}${ICO.com}${ICO.send}</div>
+     <div class="ig-tx"><b>piacademy</b> Turma nova aberta. Comente QUERO e a gente te manda os detalhes.</div><div class="ig-cm"></div></div>`});
+   at(1.6,()=>{sfx('pop',.5);$('#cor').classList.add('on');gsap.from('#cor',{scale:1.6,duration:.4,ease:'back.out(3)'})})}},
+ {n:'1 ela comenta',f(){cena(1);
+   cap('Dia 0 · 20h15 · Instagram','Ela <em>comenta</em>',{p:'Uma palavra basta para começar a conversa.'});
+   const s=fone({from:'none',ap:`<div class="ig-post"><div class="ig-h"><div class="av"></div>piacademy</div>
+     <div class="ig-img" style="height:300px"><div class="tg">Curso com mentoria</div><div class="tt">Nações e Narrações</div></div>
+     <div class="ig-ac">${ICO.heart.replace('<svg','<svg class="on"')}${ICO.com}${ICO.send}</div>
+     <div class="ig-tx"><b>piacademy</b> Turma nova aberta. Comente QUERO e a gente te manda os detalhes.</div>
+     <div class="ig-cm"><div id="c1" style="opacity:0"><span class="av j">JS</span><span><b>julia.souza</b> <span id="ct"></span></span></div>
+     <div id="c2" class="rp" style="opacity:0"><span class="av"></span><span><b>piacademy</b> Júlia, mandamos os detalhes no seu direct.</span></div></div></div>`});
+   at(.8,()=>{$('#c1').style.opacity=1;sfx('digita',.5);const w='QUERO! Tenho interesse.';let i=0;const tk=()=>{$('#ct').textContent=w.slice(0,++i);if(i<w.length)at(.07,tk)};tk()});
+   at(3.4,()=>{sfx('notif',.5);gsap.to('#c2',{opacity:1,duration:.5});gsap.from('#c2',{y:16,duration:.5})})}},
+
+ // ---------- 2. direct ----------
+ {n:'2 o direct',f(){cena(2);
+   cap('Dia 0 · 20h15 · Direct','Segundos depois, o <em>link</em> chega no direct');
+   const s=fone({ap:apDm()});
+   conversa(s,[{t:'Oi, Júlia! Que bom que o Nações e Narrações chamou a sua atenção.',h:'20:15'},
+     {t:'Aqui está a página do curso, com as aulas, o professor e como funciona a mentoria:',card:'Nações e Narrações',h:'20:15'},
+     {t:'Se ficar alguma dúvida, é só responder esta mensagem. A gente lê e responde.',h:'20:15'}],{dm:true,passo:1.5});
+   selo('Quem manda o link: uma ferramenta pronta (tipo ManyChat) ou o próprio agente?',{x:110,y:640,t:5})}},
+ {n:'2 ferramenta ou agente',f(){cena(2);
+   cap('Passo 2 · a decidir','Quem responde o <em>comentário</em>?',{y:200,w:1700});
+   const col=(x,tt,sub,itens,c)=>{const n=el(`<div class="lista" style="left:${x}px;top:400px;width:780px"><div style="flex-direction:column;gap:6px;border-top:8px solid ${c}"><b style="font:800 34px/1.2 Montserrat">${tt}</b><small style="font-size:19px">${sub}</small></div>${itens.map(i=>`<div>${ICO.ok.replace('class="ic"','class="ic" style="color:'+c+';margin-top:4px"')}<span>${i}</span></div>`).join('')}</div>`);
+     gsap.from(n.children,{opacity:0,y:30,duration:.6,stagger:.12,delay:x>500?.6:0});return n};
+   col(110,'Ferramenta pronta','tipo ManyChat',['Funciona desde o primeiro dia','Respostas montadas por palavra-chave','Mensalidade à parte, cobrada em dólar'],'#5a6b84');
+   col(1030,'O próprio agente','o mesmo que cuida da aluna depois',['Conversa e tira dúvida, não só manda o link','Mora no servidor do Hub, com o cérebro da PI','Precisa da ligação oficial com o Instagram, ainda a montar'],'#7f8c3d');
+   selo('Ferramenta pronta ou o agente?',{x:760,y:890,rot:-2,t:2.2})}},
+
+ // ---------- 3. página e pagamento ----------
+ {n:'3 a página do curso',f(){cena(3);
+   cap('Dia 0 · 20h22 · página do curso','Ela lê a página e decide',{p:'Ementa, professor, mentoria e o preço.'});
+   const j=janela({url:'<b>PI Academy</b> · endereço próprio/cursos/nacoes-e-narracoes',html:`<div class="ui">${NAV('Cursos')}
+     <div style="display:grid;grid-template-columns:1.45fr 1fr;gap:26px;padding:28px">
+      <div><div class="thumb t1" style="aspect-ratio:auto;height:250px;font-size:46px;padding:28px">Nações e Narrações<small style="font-size:19px;margin-top:8px">Comunicação e Oralidade · curso com mentoria</small></div>
+       <div class="card" style="padding:22px 24px;margin-top:20px"><b style="font-size:21px">O que você vai aprender</b>
+       ${['Contar a história bíblica inteira, em ordem','Perguntar antes de explicar','Fazer o grupo recontar com as próprias palavras','Usar na igreja, na célula e no campo'].map(t=>`<div style="display:flex;gap:10px;margin-top:10px;font-size:17px">${ICO.ok.replace('class="ic"','class="ic" style="color:#14a08c"')}${t}</div>`).join('')}</div></div>
+      <div class="card" style="padding:26px;display:flex;flex-direction:column;gap:14px">
+       <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip pi">5 aulas gravadas</span><span class="chip pi">e-book</span><span class="chip pi">mentoria</span></div>
+       <div style="font:900 52px/1 Montserrat;letter-spacing:-.03em;margin-top:6px">R$ 1.000</div><div style="font-size:14px;color:#999;margin-top:-6px">valor de exemplo</div>
+       <span class="btn y" id="qb" style="padding:20px;font-size:21px">Quero este curso</span>
+       <div style="font-size:15px;color:#777;text-align:center">Pix, cartão ou boleto</div>
+       <div style="display:flex;gap:12px;align-items:center;margin-top:auto;border-top:1px solid #eee;padding-top:16px"><span class="av p">P</span><div><b>Professor do curso</b><div style="font-size:14px;color:#888">Comunicação e Oralidade</div></div></div></div></div></div>`});
+   const v=j.querySelector('.vp');cursor(v,500,700,860,318,1.4);pulsa($('#qb'),2.5)}},
+ {n:'3 o checkout',f(){cena(3);
+   cap('Dia 0 · 20h24 · pagamento','Pix, cartão ou boleto, <em>no Asaas</em>',{p:'A página de pagamento é do Asaas, com o nome da PI Academy.'});
+   const j=janela({url:'<b>asaas.com</b> · página de pagamento',html:`<div class="ck">
+     <div class="l"><div style="display:flex;gap:12px;align-items:center;font:800 22px Montserrat;color:#5c672a"><span class="av" style="width:52px;height:52px"></span>PI Academy</div>
+      <div style="font:800 34px/1.15 Montserrat;letter-spacing:-.02em;margin-top:30px">Nações e Narrações</div><div style="color:#777;margin-top:6px;font-size:18px">Curso completo com mentoria</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #eee;margin-top:36px;padding-top:20px"><span style="color:#777">Total</span><b style="font:900 42px Montserrat">R$ 1.000,00</b></div>
+      <div style="margin-top:36px"><div class="fld"><small>Nome</small>Júlia Souza</div><div class="fld"><small>E-mail</small>julia@exemplo.com</div></div></div>
+     <div class="r" style="position:relative"><b style="font-size:20px">Como você quer pagar?</b><div class="tabs"><span class="on">Pix</span><span>Cartão</span><span>Boleto</span></div>
+      <div class="qr"></div><div style="text-align:center"><span class="btn" style="background:#0030b9;color:#fff;display:inline-block;padding:15px 26px;border-radius:11px;font:700 18px Montserrat">Copiar código Pix</span></div>
+      <div style="text-align:center;color:#999;font-size:14px;margin-top:22px">Pagamento processado pelo Asaas</div></div>
+     <div class="ok"><i>${ICO.ok}</i>Pagamento confirmado<span style="font:600 22px Montserrat;color:#666">R$ 1.000,00 · Pix · 20h31</span></div></div>`});
+   const tb=j.querySelectorAll('.tabs span');[1,2,0].forEach((k,i)=>at(1+i*.9,()=>{tb.forEach(e=>e.classList.remove('on'));tb[k].classList.add('on');sfx('click',.6)}));
+   at(4.2,()=>{gsap.to(j.querySelector('.ok'),{opacity:1,duration:.5});gsap.from(j.querySelector('.ok i'),{scale:0,duration:.6,ease:'back.out(2.5)'});sfx('moeda',.8)})}},
+
+ // ---------- 4. boas-vindas ----------
+ {n:'4 o que sai depois',f(){cena(4);
+   cap('Dia 0 · 20h31 · o pagamento caiu','O que chega <em>para ela</em>',{y:230,w:1700});
+   const n=el(`<div class="lista" style="left:110px;top:390px;width:1180px">
+     <div><i class="wa">WhatsApp</i><span>Boas-vindas e o acesso<small>na hora · PI Academy</small></span></div>
+     <div><i class="ml">E-mail</i><span>O acesso por escrito, para guardar<small>na hora · PI Academy</small></span></div>
+     <div><i class="as">E-mail</i><span>Comprovante do pagamento<small>na hora · Asaas, com o nome da PI Academy</small></span></div>
+     <div><i class="nf">E-mail</i><span>Nota fiscal<small>no prazo que o contador definir · quem emite</small></span></div></div>`);
+   gsap.from(n.children,{opacity:0,x:-40,duration:.6,stagger:.35,ease:'power3.out'});
+   selo('Em nome de quem: a escola, o agente com nome próprio ou o professor?',{x:1340,y:420,rot:3,t:2})}},
+ {n:'4 WhatsApp',f(){cena(4);
+   cap('Dia 0 · 20h31 · WhatsApp','As <em>boas-vindas</em> chegam antes de ela fechar o checkout',{p:'Pela linha de alunos da PI Academy.'});
+   const s=fone({cls:'wa',ap:apWa(),hora:'20:31'});
+   conversa(s,[{dia:'hoje'},{t:'Júlia, que alegria ter você na PI Academy! O seu pagamento do curso Nações e Narrações foi confirmado.',h:'20:31',dig:true},
+     {t:'O seu acesso já está liberado. Entre por aqui: <a>acessar a PI Academy</a><br>O login é o seu e-mail, e a senha você cria no primeiro acesso.',h:'20:31',dig:true},
+     {t:'Comece pela Aula 1, que tem 18 minutos. Este número é da PI Academy: qualquer dúvida, escreva aqui. Que Deus use este tempo de estudo na sua caminhada.',h:'20:31',dig:true},
+     {de:'ela',t:'Obrigada! Vou começar amanhã cedo.',h:'20:33'}],{passo:1.3})}},
+ {n:'4 e-mail',f(){cena(4);
+   cap('Dia 0 · 20h31 · e-mail','E o <em>acesso por escrito</em>, para guardar',{p:'O comprovante vem do Asaas, no mesmo minuto.'});
+   const j=janela({url:'<b>caixa de entrada</b> · julia@exemplo.com',html:`<div class="mail"><div class="lst">
+     <div class="it on"><b>PI Academy</b>Seu acesso ao Nações e Narrações<br><span style="font-size:13px">20:31</span></div>
+     <div class="it" id="m2" style="opacity:0"><b>Asaas · PI Academy</b>Comprovante de pagamento<br><span style="font-size:13px">20:31</span></div></div>
+     <div class="rd"><h4>Seu acesso ao Nações e Narrações</h4><div class="de">PI Academy · para julia@exemplo.com</div>
+     <p>Olá, Júlia,</p><p>O seu lugar no curso Nações e Narrações está garantido, e o acesso já está liberado.</p>
+     <p><span class="ui"><span class="btn pi" style="font-size:17px">Entrar na PI Academy</span></span></p>
+     <p>Login: este e-mail. A senha você cria no primeiro acesso.</p>
+     <p>O que vem pela frente: cinco aulas gravadas, o material em PDF, um formulário de diagnóstico no fim e a mentoria com o professor, que você marca depois de concluir as aulas.</p>
+     <p>Bons estudos,<br>Equipe PI Academy</p></div></div>`});
+   at(2.2,()=>{sfx('notif',.5);gsap.to('#m2',{opacity:1,duration:.5});gsap.from('#m2',{x:-30,duration:.5})})}},
+
+ // ---------- 5. bastidores ----------
+ {n:'5 o bastidor',f(){cena(5,true);sfx('whoosh',.7);
+   title('O que a Júlia não vê',{y:420,size:110,kick:'bastidores',from:'up'});
+   const s=el(`<div style="position:absolute;left:0;right:0;top:640px;text-align:center;font:600 30px/1.4 Montserrat;color:#aaa">Do mesmo pagamento de R$ 1.000</div>`);gsap.from(s,{opacity:0,duration:1,delay:1})}},
+ {n:'5 o dinheiro dividido',f(){cena(5,true);
+   cap('Bastidores · na hora do pagamento','Entra <em>já dividido</em>',{y:200,w:600});
+   const m=el(`<div class="moeda"><small>Júlia pagou</small><b>R$ 1.000</b></div>`);gsap.from(m,{y:-300,opacity:0,duration:.8,ease:'bounce.out'});at(.5,()=>sfx('moeda',.8));
+   const C=[[110,60,'Professor','R$ 600','direto na conta dele'],[545,20,'Gestão do Hub','R$ 200','quem opera a escola'],[980,12,'Pioneiros','R$ 120','a parte da missão'],[1415,8,'Tributos','R$ 80','impostos de quem emite']];
+   const sv=el(`<svg style="position:absolute;left:0;top:0" width="1920" height="1080">${C.map(([x])=>`<path d="M960 400 C960 500, ${x+185} 500, ${x+185} 600" fill="none" stroke="#fbb520" stroke-width="5" stroke-dasharray="8 10"/>`).join('')}</svg>`);
+   sv.querySelectorAll('path').forEach((p,i)=>{gsap.from(p,{opacity:0,duration:.6,delay:1.4+i*.25});gsap.to(p,{strokeDashoffset:-180,duration:3,repeat:-1,ease:'none'})});
+   C.forEach(([x,pc,nm,vl,ob],i)=>{const c=el(`<div class="conta${i===3?' trib':''}" style="left:${x}px"><div class="pc"><span>0</span>%</div><div class="nm">${nm}</div><div class="vl">${vl}</div><div class="ob">${ob}</div></div>`);
+     gsap.from(c,{opacity:0,y:40,duration:.6,delay:1.6+i*.25});const o={v:0};gsap.to(o,{v:pc,duration:1.2,delay:1.8+i*.25,onUpdate:()=>c.querySelector('.pc span').textContent=Math.round(o.v)});
+     at(1.8+i*.25,()=>sfx('pop',.4))});
+   const nt=el(`<div style="position:absolute;left:1240px;top:270px;width:560px;font:500 19px/1.45 Montserrat;color:#9a9a9a">A divisão é feita pelo Asaas sobre o valor que fica depois da taxa dele: cerca de R$ 1 no Pix, cerca de R$ 30 no cartão à vista.</div>`);gsap.from(nt,{opacity:0,duration:1,delay:3.2})}},
+ {n:'5 as notas',f(){cena(5,true);
+   cap('Bastidores · depois do pagamento','Cada parte emite a <em>própria nota</em>',{y:200,w:620});
+   const m=el(`<div class="moeda" style="opacity:.35"><small>Júlia pagou</small><b>R$ 1.000</b></div>`);
+   const C=[[110,60,'Professor','R$ 600'],[545,20,'Gestão do Hub','R$ 200'],[980,12,'Pioneiros','R$ 120'],[1415,8,'Tributos','R$ 80']];
+   C.forEach(([x,pc,nm,vl],i)=>{const c=el(`<div class="conta${i===3?' trib':''}" style="left:${x}px"><div class="pc">${pc}%</div><div class="nm">${nm}</div><div class="vl">${vl}</div>${i<3?`<div class="nota"><b>Nota fiscal</b>parte ${i===0?'do professor':i===1?'da gestão do Hub':'da Pioneiros'} · ${vl}<br><em>${ICO.ok.replace('class="ic"','class="ic" style="width:16px;height:16px;vertical-align:-3px"')} gerada e enviada</em></div>`:`<div class="ob">recolhidos por quem emite cada nota</div>`}</div>`);
+     if(i<3)at(1+i*1.1,()=>{const nn=c.querySelector('.nota');gsap.fromTo(nn,{opacity:0,y:-60},{opacity:1,y:0,duration:.7,ease:'back.out(1.6)'});sfx('pop',.5)})});
+   selo('Se cada parte emite a nota só da sua fatia, se a Júlia recebe uma nota de cada parte e como ficam os 8%.',{x:1250,y:250,rot:0,t:4.4,disc:true})}},
+ {n:'5 o aviso que liga tudo',f(){cena(5,true);
+   cap('Bastidores · em segundos','Um aviso <em>dispara o resto</em>',{y:200,w:900});
+   const N=[[110,'Asaas','confirma o pagamento'],[560,'Servidor do Hub','o agente recebe o aviso'],[1010,'LearnHouse','cria a aluna e libera o curso'],[1460,'WhatsApp e e-mail','as boas-vindas saem']];
+   const sv=el(`<svg style="position:absolute;left:0;top:0" width="1920" height="1080">${N.slice(0,3).map(([x])=>`<line x1="${x+300}" y1="560" x2="${x+450}" y2="560" stroke="#555" stroke-width="5"/><circle class="pk" cx="${x+300}" cy="560" r="10" fill="#fbb520"/>`).join('')}</svg>`);
+   N.forEach(([x,b,s],i)=>{const n=el(`<div class="no${i>0&&i<3?' nos':''}" style="left:${x}px;top:470px"><b>${b}</b><span>${s}</span></div>`);gsap.from(n,{opacity:0,y:30,duration:.6,delay:i*.9})});
+   sv.querySelectorAll('.pk').forEach((p,i)=>{gsap.set(p,{opacity:0});at(.5+i*.9,()=>{sfx('click',.5);gsap.fromTo(p,{attr:{cx:N[i][0]+300},opacity:1},{attr:{cx:N[i][0]+450},duration:.6,ease:'power1.in',onComplete:()=>gsap.to(p,{opacity:0,duration:.2})})})});
+   tag('ajuste nosso',700,420,{t:3.2});tag('ajuste nosso',1150,420,{t:3.4});
+   const nt=el(`<div style="position:absolute;left:560px;top:720px;width:850px;font:500 21px/1.5 Montserrat;color:#aaa;text-align:center">A liberação automática pela API do LearnHouse foi conferida no código. O teste real no servidor vem antes de prometer.</div>`);gsap.from(nt,{opacity:0,duration:1,delay:3.8})}},
+
+ // ---------- 6. aulas ----------
+ {n:'6 a plataforma',f(){cena(6);sfx('whoosh',.5);
+   cap('Dia 1 · 7h10 · plataforma','Ela entra na <em>PI Academy</em>',{p:'O curso dela no alto. Os outros cursos da casa, com cadeado, logo abaixo.'});
+   janela({url:'<b>PI Academy</b> · endereço próprio/meus-cursos',html:`<div class="ui">${NAV()}<div class="pad">
+     <div style="font:800 32px Montserrat;letter-spacing:-.02em">Bom dia, Júlia</div>
+     <div class="card" style="display:flex;gap:24px;padding:20px;margin-top:18px;align-items:center"><div class="thumb t1" style="width:290px;flex:none">Nações e Narrações</div>
+      <div style="flex:1"><b style="font-size:22px">Nações e Narrações</b><div style="color:#888;font-size:16px">Aula 1 de 5 · ${AULAS[0]}</div><div class="bar" style="margin-top:14px"><i style="width:0"></i></div></div><span class="btn pi" id="cb">Começar ${ICO.play}</span></div>
+     <div style="margin:28px 0 14px;font:800 22px Montserrat">Outros cursos da PI Academy</div>
+     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${VITRINE.map(thumbLk).join('')}</div></div></div>`});
+   pulsa($('#cb'),2.4)}},
+ {n:'6 as aulas',f(){cena(6);
+   cap('Dias 1 a 3 · plataforma','Aula a aula',{p:'O vídeo fica fora do servidor e aparece dentro da aula. A barra mostra quanto já foi.'});
+   const j=janela({url:'<b>PI Academy</b> · nacoes-e-narracoes/aula-2',html:`<div class="ui">${NAV()}
+     <div style="display:flex;align-items:center;gap:14px;padding:14px 28px;background:#fff;border-bottom:1px solid #eee;font-size:16px"><b>Nações e Narrações</b><div class="bar" style="flex:1;max-width:340px"><i id="pb"></i></div><span id="pc" style="font-weight:800;color:#5c672a">0%</span></div>
+     <div style="display:grid;grid-template-columns:1fr 330px">
+      <div style="padding:24px 28px"><div style="aspect-ratio:16/9;border-radius:14px;background:linear-gradient(135deg,#2f3514,#11140a);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden"><span style="width:80px;height:80px;border-radius:50%;background:#fffe;display:flex;align-items:center;justify-content:center;color:#222">${ICO.play}</span></div>
+       <div style="font:800 24px Montserrat;margin-top:16px" id="an">Aula 1 · ${AULAS[0]}</div></div>
+      <div style="background:#fff;border-left:1px solid #eee;padding:18px">${AULAS.map((a,i)=>`<div class="aul" style="display:flex;gap:10px;align-items:center;padding:12px 6px;border-bottom:1px solid #f0f0ec;font-size:16px"><span class="ty" style="width:32px;height:32px;border-radius:8px;background:#f3f3ef;display:flex;align-items:center;justify-content:center;flex:none;color:#888">${i+1}</span>${a}</div>`).join('')}</div></div></div>`});
+   const ls=j.querySelectorAll('.aul .ty');
+   [0,1].forEach(i=>at(1.2+i*1.6,()=>{ls[i].style.background='#e0f4f1';ls[i].style.color='#16776a';ls[i].innerHTML=ICO.ok;sfx('pop',.5);
+     gsap.to('#pb',{width:(i+1)*20+'%',duration:.8});$('#pc').textContent=(i+1)*20+'%';$('#an').textContent='Aula '+(i+2)+' · '+AULAS[i+1]}))}},
+
+ // ---------- 7. se parar ----------
+ {n:'7 os dias parados',f(){cena(7);
+   cap('Dias 4 a 10','A vida aperta, e ela <em>para</em>',{y:220,w:1700,p:'O número grande conta os dias sem abrir aula.'});
+   const n=el(`<div style="position:absolute;left:110px;top:430px;display:flex;gap:22px">${[...Array(7)].map((_,i)=>`<div class="dd" style="width:200px;height:220px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px #0001;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px"><span class="dl" style="font:800 20px Montserrat;color:#999;letter-spacing:.1em;text-transform:uppercase">dia ${i+4}</span><b style="font:900 64px Montserrat;color:#ddd">${i+1}</b><span class="sa" style="font:700 17px Montserrat;color:#c0283c;opacity:0">sem aula</span></div>`).join('')}</div>`);
+   const dd=n.querySelectorAll('.dd');dd.forEach((d,i)=>at(.6+i*.55,()=>{sfx('relogio',.35);gsap.to(d,{background:'#f1ede4',duration:.3});gsap.to(d.querySelector('.sa'),{opacity:1,duration:.3});d.querySelector('b').style.color='#b9ae98'}));
+   at(4.8,()=>{gsap.to(dd[6],{background:'#7f8c3d',duration:.4});dd[6].querySelector('b').style.color='#fff';dd[6].querySelector('.sa').style.color='#fff';dd[6].querySelector('.sa').textContent='o agente escreve';dd[6].querySelector('.dl').style.color='#eef1df';sfx('notif',.6)});
+   selo('Depois de quantos dias sem aula o agente escreve? Proposta: 7.',{x:110,y:760,t:5.6})}},
+ {n:'7 o agente escreve',f(){cena(7);
+   cap('Dia 10 · 10h · WhatsApp','Ele escreve para <em>encorajar</em>, sem cobrar',{p:'Uma vez só, com o link direto para a aula em que ela parou.'});
+   const s=fone({cls:'wa',ap:apWa(),hora:'10:02'});
+   conversa(s,[{t:'Oi, Júlia, tudo bem? Faz uma semana que você não passa pelo Nações e Narrações, e a gente sentiu sua falta por lá.',h:'10:02'},
+     {t:'Você parou na Aula 3, que tem 16 minutos. Quer que eu mande o link direto para ela? E se alguma coisa estiver atrapalhando, me conta. Posso ajudar.',h:'10:02',dig:true},
+     {de:'ela',t:'A semana apertou, mas quero voltar.',h:'10:20'},
+     {t:'Entendo. Aqui está a Aula 3: <a>abrir a Aula 3</a>. Dá para ouvir no celular, como um podcast. Quer que eu te lembre no sábado de manhã?',h:'10:21',dig:true},
+     {de:'ela',t:'Quero sim.',h:'10:22'},
+     {t:'Combinado. Sábado às 9h eu te escrevo.',h:'10:22',dig:true}],{passo:1.6})}},
+ {n:'7 se ela não voltar',f(){cena(7);
+   cap('Passo 7 · a decidir','E se ela <em>não voltar</em>?',{y:220,w:1700});
+   const S=[['dia 7','O agente escreve','encoraja e oferece ajuda','#7f8c3d'],['o combinado','O lembrete','no dia e na hora que ela pediu','#7f8c3d'],['dia ?','Uma pessoa liga','quem? depois de quantos dias?','#fe7003']];
+   S.forEach(([d,t,s,c],i)=>{const n=el(`<div style="position:absolute;left:${110+i*580}px;top:${560-i*90}px;width:520px;background:#fff;border-radius:18px;border-top:8px solid ${c};padding:26px;box-shadow:0 1px 2px #0001,0 0 0 1px #0000000d"><div style="font:800 17px Montserrat;letter-spacing:.14em;text-transform:uppercase;color:${c}">${d}</div><div style="font:800 34px/1.2 Montserrat;margin-top:8px">${t}</div><div style="font:500 21px/1.4 Montserrat;color:#777;margin-top:8px">${s}</div></div>`);
+     gsap.from(n,{opacity:0,y:40,duration:.6,delay:i*.6})});
+   selo('Quem liga se ela não voltar, e depois de quantos dias?',{x:1270,y:690,rot:-3,t:2.2})}},
+
+ // ---------- 8. diagnóstico ----------
+ {n:'8 concluiu',f(){cena(8);
+   cap('Dia 38 · plataforma','Ela <em>conclui</em> as cinco aulas');
+   const j=janela({url:'<b>PI Academy</b> · nacoes-e-narracoes',html:`<div class="ui">${NAV()}<div class="pad">
+     <div style="display:flex;align-items:center;gap:18px"><b style="font:800 30px Montserrat">Nações e Narrações</b><span class="chip ok" id="cc" style="opacity:0;font-size:16px">${ICO.ok} curso concluído</span></div>
+     <div style="display:flex;align-items:center;gap:14px;margin:16px 0 20px"><div class="bar" style="flex:1"><i id="pb" style="width:40%"></i></div><b id="pc" style="color:#5c672a">40%</b></div>
+     <div class="card">${AULAS.map((a,i)=>`<div style="display:flex;gap:14px;align-items:center;padding:15px 20px;border-bottom:1px solid #f0f0ec;font-size:18px"><span class="ty" style="width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;${i<2?'background:#e0f4f1;color:#16776a':'background:#f3f3ef;color:#888'}">${i<2?ICO.ok:i+1}</span>Aula ${i+1} · ${a}</div>`).join('')}
+     <div style="display:flex;gap:14px;align-items:center;padding:15px 20px;font-size:18px;color:#5c672a;font-weight:700"><span style="width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:#eef1df">${ICO.ok.replace('M5 12.5l4.5 4.5L19 7','M4 6h16M4 12h16M4 18h10')}</span>Formulário de diagnóstico</div></div></div></div>`});
+   const ty=j.querySelectorAll('.ty');[2,3,4].forEach((k,i)=>at(.8+i*.7,()=>{ty[k].style.background='#e0f4f1';ty[k].style.color='#16776a';ty[k].innerHTML=ICO.ok;sfx('pop',.5);gsap.to('#pb',{width:(k+1)*20+'%',duration:.5});$('#pc').textContent=(k+1)*20+'%'}));
+   at(3.1,()=>{sfx('sino',.7);gsap.to('#cc',{opacity:1,duration:.4});gsap.from('#cc',{scale:1.5,duration:.5,ease:'back.out(2)'})})}},
+ {n:'8 o diagnóstico',f(){cena(8);
+   cap('Dia 38 · formulário','O <em>diagnóstico</em> prepara a mentoria',{p:'Perguntas de exemplo. O que ele pergunta e quem lê ainda está na mesa.'});
+   const Q=[['Onde você vai usar o que aprendeu?','No grupo de adolescentes da minha igreja, aos sábados.'],['Qual parte do curso foi mais difícil?','Fazer o grupo recontar sem eu corrigir toda hora.'],['O que você quer levar para a mentoria?','Como adaptar a história para quem nunca abriu a Bíblia.']];
+   const j=janela({url:'<b>PI Academy</b> · nacoes-e-narracoes/diagnostico',html:`<div class="ui">${NAV()}<div class="pad" style="max-width:820px;margin:0 auto">
+     <div style="font:800 30px Montserrat">Formulário de diagnóstico</div><div style="color:#888;margin-bottom:16px">Leva uns 10 minutos. O professor lê antes da mentoria.</div>
+     ${Q.map(([q])=>`<div style="margin-top:16px"><b style="font-size:18px">${q}</b><div class="rs" style="margin-top:8px;border:1.5px solid #e1e1da;border-radius:11px;background:#fff;padding:13px 15px;min-height:52px;font-size:17px;color:#333"></div></div>`).join('')}
+     <div style="margin-top:22px;text-align:right"><span class="btn pi" id="eb">Enviar diagnóstico</span></div></div></div>`});
+   const rs=j.querySelectorAll('.rs');Q.forEach(([,a],i)=>at(.8+i*1.5,()=>{sfx('digita',.35);let k=0;const tk=()=>{rs[i].textContent=a.slice(0,k+=2);if(k<a.length)at(.03,tk)};tk()}));
+   pulsa($('#eb'),5.6);
+   selo('O que o diagnóstico pergunta, e quem lê?',{x:110,y:790,t:6.2})}},
+ {n:'8 a agenda abre',f(){cena(8);
+   cap('Dia 38 · logo depois','O envio <em>abre a agenda</em> da mentoria',{p:'Os horários são os que o professor deixou livres.'});
+   const j=janela({url:'<b>PI Academy</b> · nacoes-e-narracoes/mentoria',html:`<div class="ui">${NAV()}<div class="pad" style="max-width:860px;margin:0 auto;text-align:center">
+     <div id="lk" style="width:120px;height:120px;border-radius:50%;background:#fde8ea;color:#d8364c;display:flex;align-items:center;justify-content:center;margin:20px auto 18px">${ICO.lock.replace('class="ic"','class="ic" style="width:56px;height:56px"')}</div>
+     <div style="font:800 32px Montserrat" id="lt">Mentoria com o professor</div><div style="color:#888;margin-top:6px" id="ls">Abre quando você enviar o diagnóstico.</div>
+     <div id="sl" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px;opacity:0">${['Ter · 19h','Qui · 10h','Sáb · 9h'].map((h,i)=>`<div class="card sl" style="padding:24px;font:800 26px Montserrat;${i===1?'outline:3px solid #7f8c3d':''}">${h}<div style="font:500 15px Montserrat;color:#888;margin-top:6px">chamada de vídeo</div></div>`).join('')}</div>
+     <div style="position:relative;display:inline-block;margin-top:44px"><span class="nosso" style="position:relative;display:inline-block">ajuste nosso: o diagnóstico avisa o servidor</span></div></div></div>`});
+   at(1.4,()=>{sfx('sino',.6);const l=$('#lk');l.innerHTML=ICO.open.replace('class="ic"','class="ic" style="width:56px;height:56px"');gsap.to(l,{background:'#e0f4f1',color:'#16776a',duration:.4});gsap.from(l,{rotate:-14,duration:.6,ease:'elastic.out(1,.4)'});$('#ls').textContent='Escolha um horário.'});
+   at(2.1,()=>{gsap.to('#sl',{opacity:1,duration:.4});gsap.from('.sl',{y:30,opacity:0,stagger:.15,duration:.5})})}},
+ {n:'8 marca no WhatsApp',f(){cena(8);
+   cap('Dia 38 · 14h · WhatsApp','O agente <em>marca</em> e avisa o professor',{p:'Ela também pode marcar pelo WhatsApp, conversando.'});
+   const s=fone({cls:'wa',ap:apWa(),hora:'14:02'});
+   conversa(s,[{t:'Recebi o seu diagnóstico, Júlia. Obrigado pelo cuidado nas respostas.',h:'14:02'},
+     {t:'O professor deixou estes horários para o primeiro encontro de mentoria:<br><b>Ter · 19h</b><br><b>Qui · 10h</b><br><b>Sáb · 9h</b><br>Qual fica melhor para você?',h:'14:02',dig:true},
+     {de:'ela',t:'Quinta às 10h, por favor.',h:'14:05'},
+     {t:'Marcado: quinta, às 10h. O link da chamada chega aqui uma hora antes, e o professor já foi avisado.',h:'14:05',dig:true}],{passo:1.7})}},
+
+ // ---------- 9. mentoria ----------
+ {n:'9 a mentoria',f(){cena(9);
+   cap('Dia 41 · 10h · chamada de vídeo','A <em>mentoria</em> com o professor',{p:'Ele chega já tendo lido o diagnóstico.'});
+   const n=el(`<div style="position:absolute;left:730px;top:200px;width:1090px;height:820px;border-radius:18px;background:#1c1c1c;overflow:hidden;box-shadow:0 40px 90px #0004">
+     <div style="position:absolute;inset:24px 24px 110px;display:grid;grid-template-columns:1fr 1fr;gap:18px">
+      ${[['P','Professor','#3a2400'],['JS','Júlia','#d9c3a5']].map(([a,nm,c])=>`<div style="border-radius:14px;background:linear-gradient(160deg,#2c2c2c,#202020);display:flex;align-items:center;justify-content:center;position:relative"><span class="tile" style="width:170px;height:170px;border-radius:50%;background:${c};color:${a==='P'?'#fff':'#4a3412'};display:flex;align-items:center;justify-content:center;font:800 58px Montserrat">${a}</span><span style="position:absolute;left:16px;bottom:14px;color:#fff;font:700 18px Montserrat;background:#0008;padding:6px 12px;border-radius:8px">${nm}</span></div>`).join('')}</div>
+     <div style="position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center;gap:18px">${['#3a3a3a','#3a3a3a','#e5484d'].map(c=>`<span style="width:58px;height:58px;border-radius:50%;background:${c}"></span>`).join('')}</div>
+     <span id="tm" style="position:absolute;left:28px;bottom:42px;color:#bbb;font:700 20px Montserrat">00:00</span></div>`);
+   gsap.from(n,{y:100,opacity:0,duration:.9,ease:'power3.out'});
+   gsap.to('.tile',{boxShadow:'0 0 0 10px rgba(251,181,32,.5)',duration:.8,repeat:-1,yoyo:true,stagger:.8});
+   const o={s:0};gsap.to(o,{s:754,duration:8,ease:'none',onUpdate:()=>{const e=$('#tm');if(e)e.textContent=String(Math.floor(o.s/60)).padStart(2,'0')+':'+String(Math.floor(o.s%60)).padStart(2,'0')}});
+   selo('Quantos encontros, de quanto tempo, online ou presencial?',{x:110,y:780,t:2.5})}},
+ {n:'9 onde o agente para',f(){cena(9);
+   cap('A regra','Onde o agente <em>para</em>',{y:200,w:1700});
+   const col=(x,tt,itens,c)=>{const n=el(`<div class="lista" style="left:${x}px;top:360px;width:780px"><div style="border-top:8px solid ${c}"><b style="font:800 34px/1.2 Montserrat">${tt}</b></div>${itens.map(i=>`<div><span>${i}</span></div>`).join('')}</div>`);
+     gsap.from(n.children,{opacity:0,y:30,duration:.6,stagger:.12,delay:x>500?1:0});return n};
+   col(110,'O agente responde',['Dúvida sobre o conteúdo da aula','Horário, link e lembrete','Acesso, senha e plataforma','Comprovante e segunda via'],'#7f8c3d');
+   col(1030,'Chama uma pessoa',['Assunto pessoal','Assunto de saúde','Assunto pastoral','Sempre, sem responder sozinho'],'#fe7003')}},
+ {n:'9 passa para uma pessoa',f(){cena(9);
+   cap('Dia 41 · 22h · WhatsApp','Quando é pessoal, <em>uma pessoa</em> responde',{p:'O agente acolhe e chama alguém da equipe ou o professor.'});
+   const s=fone({cls:'wa',ap:apWa(),hora:'22:10'});
+   const t=conversa(s,[{de:'ela',t:'Posso falar uma coisa? Estou passando por um momento difícil em casa e isso tem pesado nos estudos.',h:'22:10'},
+     {t:'Obrigado por confiar isso à gente, Júlia. Esse é um assunto para conversar com uma pessoa, e não comigo. Já pedi para alguém da equipe falar com você hoje ainda, por aqui mesmo. Você não está sozinha nisso.',h:'22:11',dig:true}],{passo:2.2});
+   const ch=document.createElement('div');ch.className='dia';ch.style.cssText='background:#fff3e3;color:#b44e00';ch.textContent='conversa passada para a equipe';ch.style.display='none';s.querySelector('.chat').appendChild(ch);
+   at(t+.2,()=>{ch.style.display='';s.querySelector('.chat').appendChild(ch);gsap.from(ch,{opacity:0,y:10,duration:.4});sfx('click',.6)})}},
+
+ // ---------- 10. acesso ----------
+ {n:'10 o tempo de acesso',f(){cena(10);
+   cap('Passo 10 · a decidir','Até <em>quando</em> ela tem acesso?',{y:200,w:1700});
+   const X=210,PX=125,y0=470;
+   const ev=[[0,'compra'],[.3,'aulas'],[1.3,'diagnóstico e mentoria']];
+   const ax=el(`<div style="position:absolute;left:0;top:0;width:1920px;height:1080px">
+     <div style="position:absolute;left:${X}px;top:${y0+70}px;width:${12*PX}px;height:3px;background:#d8d4c8"></div>
+     ${[...Array(13)].map((_,m)=>`<div style="position:absolute;left:${X+m*PX-50}px;top:${y0+82}px;width:100px;text-align:center;font:700 16px Montserrat;color:#aaa">${m===0?'início':m+(m===1?' mês':' meses')}</div>`).join('')}
+     ${ev.map(([m,t],k)=>`<div class="evt" style="position:absolute;left:${X+m*PX}px;top:${y0-40}px;transform:translateX(-6px)"><div style="width:12px;height:110px;border-left:3px dashed #7f8c3d"></div><div style="position:absolute;left:10px;top:${k===1?28:-8}px;font:700 19px Montserrat;color:#5c672a;white-space:nowrap">${t}</div></div>`).join('')}
+     <div style="position:absolute;left:${X}px;top:${y0+150}px;height:66px;width:0;background:#c9b48f;border-radius:12px" id="b2"><span style="position:absolute;left:18px;top:19px;font:800 24px Montserrat;color:#fff;white-space:nowrap">dois meses</span></div>
+     <div style="position:absolute;left:${X}px;top:${y0+240}px;height:66px;width:0;background:#7f8c3d;border-radius:12px" id="b12"><span style="position:absolute;left:18px;top:19px;font:800 24px Montserrat;color:#fff;white-space:nowrap">um ano, a proposta</span></div></div>`);
+   gsap.from(ax.querySelectorAll('.evt'),{opacity:0,y:-20,duration:.5,stagger:.3});
+   at(1.2,()=>{gsap.to('#b2',{width:2*PX,duration:1.2,ease:'power2.out'});sfx('whoosh',.4)});
+   at(2.8,()=>{gsap.to('#b12',{width:12*PX,duration:2.4,ease:'power2.inOut'});sfx('whoosh',.4)});
+   const nt=el(`<div style="position:absolute;left:${X}px;top:860px;width:1500px;font:500 22px/1.5 Montserrat;color:#777">Trinta dias antes do fim, ela recebe um aviso para rever as aulas e baixar o material.</div>`);gsap.from(nt,{opacity:0,duration:1,delay:5});
+   selo('Dois meses, como a Ana falou, ou um ano?',{x:1180,y:250,rot:3,t:5.4})}},
+ {n:'10 o próximo curso',f(){cena(10);
+   cap('Depois do curso','A vitrine <em>convida</em> ao próximo',{p:'O que vocês gostam na The Members: os cursos da casa à vista, com cadeado.'});
+   const j=janela({url:'<b>PI Academy</b> · endereço próprio/cursos',html:`<div class="ui">${NAV('Cursos')}<div class="pad">
+     <div style="font:800 28px Montserrat">Continue aprendendo, Júlia</div><div style="color:#888;margin-bottom:20px">Cursos da PI Academy que você ainda não tem.</div>
+     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${VITRINE.map(thumbLk).join('')}</div>
+     <div class="card" style="margin-top:26px;padding:22px 24px;display:flex;align-items:center;gap:20px"><div style="flex:1"><b style="font-size:21px">Antropologia para o campo transcultural</b><div style="color:#888;font-size:16px">Ementa aberta · aulas trancadas até a compra</div></div>
+      <span class="btn y" id="qb2" style="outline:3px dashed #fe7003;outline-offset:5px">Quero este curso</span></div>
+     <span class="nosso nat" style="right:30px;top:100px">cadeado: já vem no LearnHouse</span>
+     <span class="nosso" style="right:30px;top:520px">ajuste nosso: compra dentro da plataforma</span></div></div>`});
+   const t=j.querySelectorAll('.thumb');t.forEach((e,i)=>gsap.from(e,{opacity:0,y:30,duration:.5,delay:.4+i*.2}));
+   gsap.from(j.querySelectorAll('.nosso'),{opacity:0,y:-10,duration:.5,stagger:.6,delay:1.8});pulsa($('#qb2'),3.4)}},
+
+ // ---------- a mesa ----------
+ {n:'para decidir hoje',f(){cena(11);
+   cap('Para a mesa','O que <em>decidimos hoje</em>',{y:190,w:1700});
+   const D=[[2,'O link no direct: ferramenta pronta (tipo ManyChat) ou o próprio agente'],[4,'Em nome de quem saem as mensagens depois da compra'],[7,'Com quantos dias sem aula o agente escreve (proposta: 7)'],[7,'Quem liga se a aluna não voltar, e quando'],[8,'O que o diagnóstico pergunta, e quem lê'],[9,'Quantos encontros de mentoria, de quanto tempo, online ou presencial'],[10,'Tempo de acesso: dois meses ou um ano']];
+   const n=el(`<div class="lista" style="left:110px;top:340px;width:1700px;gap:12px">${D.map(([p,t])=>`<div style="padding:15px 22px;align-items:center"><i style="background:#fe7003">Passo ${p}</i><span style="flex:1">${t}</span><span style="width:30px;height:30px;border:3px solid #ccc;border-radius:7px;flex:none"></span></div>`).join('')}
+     <div style="padding:13px 22px;align-items:center;background:#2b2b2b;color:#ddd;box-shadow:none"><i style="background:#8a7a5a">Passo 5</i><span style="flex:1;font-size:20px">Com o contador: a nota de cada parte e os 8% de tributos</span></div></div>`);
+   gsap.from(n.children,{opacity:0,x:-30,duration:.5,stagger:.18,ease:'power3.out'})}},
+
+ // fim
+ {n:'fim',f(){fadeUI(1.5);etapa(0);bast(false);glow(0,2);ambOff(2);dark(1,2.5)}},
+];
+
+// ---------- modo de edição ----------
+// ponytail: chave do elemento = batida + ordem de criação; se a ordem de uma batida mudar no código, os ajustes dela se perdem
+let EDIT=false,SEL=null;
+function guarda(){try{localStorage.setItem('ajustes-'+CONFIG.slug,JSON.stringify(OV))}catch(e){}}
+function o(k){return OV.el[k]=OV.el[k]||{}}
+function toggleEdit(){EDIT=!EDIT;document.body.classList.toggle('edit',EDIT);document.body.style.cursor=EDIT?'default':'none';desel();$('#edl').classList.remove('vis');if(EDIT)edBar();toast(EDIT?'MODO EDIÇÃO':'APRESENTAÇÃO')}
+function edBar(){$('#edn').textContent=`${cur} · ${BEATS[cur].n||'início'}${OV.skip[cur]?' (oculto)':''}`;if($('#edl').classList.contains('vis'))lista()}
+function desel(){if(SEL)SEL.classList.remove('sel');SEL=null;$('#edp').classList.remove('vis')}
+function textoDe(n){const tp=n.dataset.tipo;if(tp==='v')return n.firstChild.textContent.replace(/[“”]/g,'');
+  const t=n.querySelector('.t')||n.querySelector('.nome');return t.innerHTML.replace(/<br>/g,'\n').replace(/<[^>]+>/g,'')}
+function sel(n){desel();SEL=n;n.classList.add('sel');const tp=n.dataset.tipo;
+  $('#edpt').style.display=tp?'block':'none';$('#edref').style.display=tp==='v'?'block':'none';
+  if(tp){$('#edtx').value=textoDe(n);$('#edref').value=tp==='v'?n.querySelector('.ref').textContent:''}
+  $('#edp').classList.add('vis')}
+function lista(){const l=$('#edl');l.innerHTML=BEATS.map((b,i)=>`<label class="${i===cur?'cur':''} ${OV.skip[i]?'off':''}"><input type="checkbox" data-i="${i}" ${OV.skip[i]?'':'checked'}><span data-g="${i}">${i} · ${b.n||'início'}</span></label>`).join('');l.classList.add('vis')}
+function baixa(){const s='window.AJUSTES='+JSON.stringify(OV,null,1)+';\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/javascript'}));a.download='ajustes.js';document.body.appendChild(a);a.click();a.remove();toast('AJUSTES.JS BAIXADO: PONHA NA PASTA DA APRESENTAÇÃO')}
+$('#ed').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;
+  if(a==='sair')toggleEdit();else if(a==='prev'){desel();go(cur-1,false)}else if(a==='next'){desel();go(cur+1,false)}
+  else if(a==='lista'){$('#edl').classList.contains('vis')?$('#edl').classList.remove('vis'):lista()}
+  else if(a==='salvar'){guarda();baixa()}
+  else if(a==='zerar'&&confirm('Apagar todos os ajustes?')){OV={el:{},skip:{}};guarda();desel();go(cur,false)}});
+$('#edl').addEventListener('click',e=>{const c=e.target.closest('input');if(c){const i=+c.dataset.i;if(c.checked)delete OV.skip[i];else OV.skip[i]=true;guarda();lista();edBar();return}
+  const g=e.target.closest('[data-g]');if(g){desel();go(+g.dataset.g,false)}});
+$('#edp').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a||!SEL)return;const k=SEL.dataset.k,x=o(k);
+  if(a==='texto'){x.t=$('#edtx').value.trim().replace(/\n/g,'<br>');if(SEL.dataset.tipo==='v')x.r=$('#edref').value;guarda();desel();go(cur,false);return}
+  if(a==='desfaz'){delete OV.el[k];guarda();desel();go(cur,false);return}
+  if(a==='fecha'){desel();return}
+  if(a==='oculta')x.h=!x.h;if(a==='menor')x.s=+((x.s||1)-.1).toFixed(2);if(a==='maior')x.s=+((x.s||1)+.1).toFixed(2);
+  guarda();aplica(SEL)});
+// arrastar com mouse ou dedo
+let DR=null;
+stage.addEventListener('pointerdown',e=>{if(!EDIT)return;const n=e.target.closest('[data-k]');if(!n){desel();return}
+  e.preventDefault();if(SEL!==n)sel(n);const x=o(n.dataset.k);DR={n,x0:e.clientX,y0:e.clientY,ox:x.x||0,oy:x.y||0,sc:stage.getBoundingClientRect().width/W};stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!DR)return;const x=o(DR.n.dataset.k);x.x=Math.round(DR.ox+(e.clientX-DR.x0)/DR.sc);x.y=Math.round(DR.oy+(e.clientY-DR.y0)/DR.sc);aplica(DR.n)});
+stage.addEventListener('pointerup',()=>{if(DR){guarda();DR=null}});
+// tablet: três toques no canto superior esquerdo liga/desliga a edição
+let TAPS=[];addEventListener('pointerdown',e=>{if(e.clientX>90||e.clientY>90)return;const t=performance.now();TAPS=TAPS.filter(x=>t-x<900);TAPS.push(t);if(TAPS.length>=3){TAPS=[];toggleEdit()}},true);
+window.__ov=()=>OV;
+
+// ---------- navegação ----------
+let cur=0;
+function run(i){KEY=0;BEATS[i].f();if(EDIT)edBar()}
+function go(i,pula=true){if(i<0||i>=BEATS.length)return;
+  if(pula&&!EDIT){const d=i>=cur?1:-1;while(i>0&&i<BEATS.length-1&&OV.skip[i])i+=d}
+  if(i<cur){gsap.globalTimeline.getChildren(false,true,false).forEach(t=>{if(t.vars&&t.vars.repeat!==-1)t.progress(1)})}
+  if(i>cur)sfx('whoosh',.18); // ponytail: sopro baixo pontua cada avanço
+  cur=i;killPending();if(i>0)$('#hint').style.display='none';run(i)}
+if(matchMedia('(pointer:coarse)').matches)stage.addEventListener('click',ev=>{if(EDIT)return;ev.clientX<innerWidth/3?go(cur-1):go(cur+1)});
+else stage.addEventListener('click',()=>{if(!EDIT)go(cur+1)});
+addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('#ed,#edp,#edl'))return;
+  if(e.key==='e'||e.key==='E'){toggleEdit();return}
+  if([' ','ArrowRight','PageDown','ArrowDown','Enter'].includes(e.key)){e.preventDefault();go(cur+1)}
+  else if(['ArrowLeft','PageUp','ArrowUp','Backspace'].includes(e.key)){e.preventDefault();go(cur-1)}
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+  else if(e.key==='m'||e.key==='M')toggleMute();
+  else if(e.key==='b'||e.key==='B'){const v=+getComputedStyle($('#dark')).opacity<.98;dark(v?1:.0,.6)}
+  else if(e.key==='h'||e.key==='H')document.body.style.cursor=document.body.style.cursor==='none'?'default':'none';
+  else if(e.key==='n'||e.key==='N')toast('BATIDA '+cur+' DE '+(BEATS.length-1));
+});
+fit();document.body.style.cursor='none';
+run(0);
+document.fonts.ready.finally(()=>{
+  // salto direto: index.html#12
+  if(location.hash){const k=parseInt(location.hash.slice(1));if(k>0){$('#hint').style.display='none';for(let i=1;i<=k;i++){cur=i;killPending();run(i)}gsap.globalTimeline.getChildren(true,true,false).forEach(t=>{if(t.vars.repeat!==-1)t.progress(1)})}}
+});
+window.__go=go;
+
+</script>
+</body>
+</html>
