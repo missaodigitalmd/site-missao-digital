@@ -11,7 +11,7 @@
         "toggle_menu": "Toggle menu",
         "fale_conosco": "Contact Us",
         "fale_conosco_whatsapp": "Contact Us via WhatsApp",
-        "whatsapp_message": "Hello! \ud83d\udc4b\n\nI came from the **main navigation** on the Missão Digital website and clicked the **\"Contact Us\"** menu button.\n\nI’d love to understand how you can help our church move forward in digital evangelism."
+        "whatsapp_message": "Hello! \ud83d\udc4b\n\nI came from the **main navigation** on the Digital Mission website and clicked the **\"Contact Us\"** menu button.\n\nI’d love to understand how you can help our church move forward in digital evangelism."
     },
     "nav_dropdown": {
         "daod": "DaoD",
@@ -65,7 +65,7 @@
     },
     "whatsapp_button": {
         "aria_label": "Talk to us on WhatsApp",
-        "message": "Hello! \ud83d\ude0a\n\nI clicked the **floating WhatsApp button** that appears on the Missão Digital website.\n\nI want to start a conversation and understand how we can begin applying this digital mission vision in our church context."
+        "message": "Hello! \ud83d\ude0a\n\nI clicked the **floating WhatsApp button** that appears on the Digital Mission website.\n\nI want to start a conversation and understand how we can begin applying this digital mission vision in our church context."
     },
     "version_switcher": {
         "imersao-v1": "V1: Hero-First",

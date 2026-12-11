@@ -11,7 +11,7 @@
         "toggle_menu": "Alternar menú",
         "fale_conosco": "Contáctanos",
         "fale_conosco_whatsapp": "Contáctanos por WhatsApp",
-        "whatsapp_message": "¡Hola! \ud83d\udc4b\n\nVengo de la **navegación principal** del sitio de Missão Digital y hice clic en el botón de menú **\"Contáctanos\"**.\n\nQuiero entender mejor cómo pueden ayudar a nuestra iglesia a avanzar en el evangelismo digital."
+        "whatsapp_message": "¡Hola! \ud83d\udc4b\n\nVengo de la **navegación principal** del sitio de Misión Digital y hice clic en el botón de menú **\"Contáctanos\"**.\n\nQuiero entender mejor cómo pueden ayudar a nuestra iglesia a avanzar en el evangelismo digital."
     },
     "nav_dropdown": {
         "daod": "DaoD",
@@ -65,7 +65,7 @@
     },
     "whatsapp_button": {
         "aria_label": "Habla con nosotros por WhatsApp",
-        "message": "¡Hola! \ud83d\ude0a\n\nHice clic en el **botón flotante de WhatsApp** que aparece en el sitio de Missão Digital.\n\nQuiero iniciar una conversación y entender cómo comenzar a aplicar esta visión misionera digital en nuestra realidad como iglesia."
+        "message": "¡Hola! \ud83d\ude0a\n\nHice clic en el **botón flotante de WhatsApp** que aparece en el sitio de Misión Digital.\n\nQuiero iniciar una conversación y entender cómo comenzar a aplicar esta visión misionera digital en nuestra realidad como iglesia."
     },
     "version_switcher": {
         "imersao-v1": "V1: Hero-First",
