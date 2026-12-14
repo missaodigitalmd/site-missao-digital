@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>14 anos de púlpito: as pregações do Carlitos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&display=swap">
+<link rel="stylesheet" href="ui/base.css">
+</head>
+<body>
+<div class="capa-trilho">
+<header class="capa">
+  <div class="capa-texto wrap">
+    <div class="capa-fundo">
+      <div class="kicker">Igreja Presbiteriana · IPGII · YouTube</div>
+      <h1>14 anos de púlpito</h1>
+      <p class="lede" id="lede">As pregações do presbítero Carlos Henrique Borges, o Carlitos, lidas uma por uma: que Escritura ele abre, como o sermão é construído, que histórias conta e que frases voltam.</p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</header>
+</div>
+
+<div class="barra"><div class="wrap">
+  <span id="atoAtual"></span>
+  <div class="barra-dir">
+    <input type="search" id="busca" aria-label="Buscar nas transcrições" placeholder="Buscar nas transcrições (ex.: Paddington, graça, Spurgeon)">
+    <div class="recorte-box">
+      <button type="button" id="btnRecorte" aria-expanded="false" aria-controls="recorte">Recorte</button>
+      <div id="recorte" hidden>
+        <label>De <select id="fAno0"></select></label>
+        <label>até <select id="fAno1"></select></label>
+        <label>Livro <select id="fLivro"><option value="">todos</option></select></label>
+        <label>Testamento <select id="fTest"><option value="">ambos</option><option value="AT">Antigo</option><option value="NT">Novo</option></select></label>
+      </div>
+    </div>
+    <button type="button" class="prim" id="surpresa">Pregação surpresa</button>
+  </div>
+  <nav class="atalhos" aria-label="Atos"><a href="#canon">Cânon</a><a href="#palavra">Palavra citada</a><a href="#anatomia">Anatomia</a><a href="#cristo">Cristo</a><a href="#audiencia">Audiência</a><a href="#voz">Voz</a><a href="#jogo">Jogo</a><a href="#todas">Todas</a></nav>
+</div><div id="progresso"></div></div>
+
+<main class="wrap">
+  <section class="ato" id="linha">
+    <div class="card w12"><h3>Uma pregação por ponto</h3><p class="nota">Cada ponto é uma pregação, na data em que foi publicada. Altura: quantas vezes o vídeo foi visto no YouTube. Cada linha da grade vale dez vezes a de baixo, para caberem no mesmo gráfico vídeos com 50 e com 40 mil visualizações. Cor: o testamento do texto pregado. Clique num ponto para abrir a pregação.</p><div id="gLinha"></div>
+    <div class="legenda"><span><i style="background:var(--at)"></i>Antigo Testamento</span><span><i style="background:var(--nt)"></i>Novo Testamento</span><span><i style="background:var(--outro)"></i>sem texto identificado</span></div></div>
+  </section>
+
+  <section class="ato" id="canon">
+    <div class="kicker">1 · O cânon</div><h2>Que Escritura ele abre</h2>
+    <p class="sub">O texto-base de cada pregação, identificado na própria fala. Clique num livro para ver as pregações.</p>
+    <div class="grade">
+      <div class="card w4" id="cTest"><h3>Antigo ou Novo?</h3><p class="nota">Por número de pregações e por tempo de sermão.</p><div id="gTest"></div></div>
+      <div class="card w8" id="cEstante"><h3>A estante dos 66 livros</h3><p class="nota">Cada lombada é um livro, de Gênesis a Apocalipse. Altura: quantas pregações. Lombada vazia: nunca pregado aqui.</p><div id="gEstante"></div></div>
+      <div class="card" id="cLivros"><h3>Livros mais pregados</h3><p class="nota">O favorito no topo.</p><div id="gLivros"></div></div>
+      <div class="card" id="cGenero"><h3>Por gênero literário</h3><p class="nota">Pregações por bloco do cânon.</p><div id="gGenero"></div></div>
+      <div class="card w12" id="cNunca"></div>
+      <div class="card w12"><h3>Se ele pregar este livro…</h3><p class="nota">Escolha um livro e veja como costumam ser as pregações dele ali. É o retrato do que já aconteceu, não uma previsão.</p><select id="selRoleta"></select><div class="cartoes" id="gRoleta" style="margin-top:14px"></div></div>
+    </div>
+  </section>
+
+  <section class="ato" id="palavra">
+    <div class="kicker">2 · A Palavra citada</div><h2>A Bíblia que vem junto</h2>
+    <p class="sub">Além do texto-base, os versículos que ele lê ou menciona no meio do sermão, e os autores que chama para a conversa.</p>
+    <div class="grade">
+      <div class="card"><h3>Versículos mais citados</h3><p class="nota">Fora do texto-base. Conta pregações distintas.</p><div id="gVersos"></div></div>
+      <div class="card"><h3>Pregado ou citado?</h3><p class="nota">Livros que ele mais cita de passagem, ao lado de quantas vezes foram texto-base. É a Bíblia "de fundo".</p><div id="gFundo"></div></div>
+      <div class="card"><h3>Quem ele cita</h3><p class="nota">Teólogos, escritores, confissões e outros autores fora da Bíblia.</p><div id="gAutores"></div></div>
+      <div class="card"><h3>A leitura do texto</h3><p class="nota">Ele lê a perícope inteira, só um trecho ou parte direto para a fala?</p><div id="gLeitura"></div><div style="margin-top:18px"><h3>Tamanho da perícope</h3><p class="nota">Versículos por pregação, quando a referência é exata.</p><div id="gPericope"></div></div></div>
+      <div class="card w12"><h3>De onde ele busca os versículos</h3><p class="nota">Linhas: o livro do texto-base. Colunas: os livros que ele cita no meio desses sermões. Cada número é a quantidade de sermões. Clique numa casa para ver quais.</p><div id="gPonte" style="overflow:auto"></div></div>
+    </div>
+  </section>
+
+  <section class="ato" id="anatomia">
+    <div class="kicker">3 · Anatomia do sermão</div><h2>Explicar, ilustrar, aplicar</h2>
+    <p class="sub">Cada sermão foi dividido em trechos de leitura, explicação, ilustração, aplicação e oração, com o minuto exato. É uma estimativa feita por leitura automática da transcrição, não um cronômetro.</p>
+    <div class="grade">
+      <div class="card w12"><h3>Onde vai o tempo do sermão</h3><p class="nota">Proporção mediana de cada função. Entre parênteses, os minutos medianos.</p><div id="gProp"></div><div class="legenda" id="legSeg"></div></div>
+      <div class="card w8" id="cFitas"><h3>Todas as fitas</h3><p class="nota">Cada linha é uma pregação, do começo ao fim do sermão, em ordem de data. Clique para abrir.</p><div id="gFitas"></div><div class="eixo"><span>início</span><span>meio</span><span>fim</span></div></div>
+      <div class="card w4" id="cAnoSeg"><h3>Ano a ano</h3><p class="nota">Proporção média de cada função por ano.</p><div id="gAnoSeg"></div></div>
+      <div class="card w4" id="cPrimeiros"><h3>Quanto ele espera</h3><p class="nota">Minuto mediano, a partir do início do sermão, da primeira…</p><div id="gPrimeiros"></div></div>
+      <div class="card w4" id="cAbertura"><h3>Como começa</h3><p class="nota">O tipo de abertura do sermão.</p><div id="gAbertura"></div></div>
+      <div class="card w4" id="cDest"><h3>Para quem é a aplicação</h3><p class="nota">Destinatário de cada aplicação.</p><div id="gDest"></div></div>
+      <div class="card w12"><h3>O sermão típico, minuto a minuto</h3><p class="nota">Cada sermão foi dividido em dez partes iguais. Nas cinco primeiras linhas, a cor mais forte mostra em que parte cada função é mais comum. Nas linhas de baixo, a cor mostra onde caem os risos, os versículos citados, os autores e a primeira menção a Cristo.</p><div id="gCalor"></div></div>
+      <div class="card w4"><h3>Quanto tempo até o texto</h3><p class="nota">Minuto mediano até a primeira leitura bíblica, conforme o jeito de começar.</p><div id="gAteTexto"></div></div>
+      <div class="card w4"><h3>Anatomia por gênero</h3><p class="nota">Proporção média de cada função, pelo tipo de livro pregado.</p><div id="gGenAnat"></div></div>
+      <div class="card w4"><h3>Quantos pontos no esboço</h3><p class="nota">Divisões principais de cada sermão.</p><div id="gPontos"></div></div>
+      <div class="card"><h3>De onde vêm as ilustrações</h3><p class="nota">Cada história, analogia ou exemplo, pela fonte.</p><div id="gFonte"></div></div>
+      <div class="card"><h3>Histórias que voltam</h3><p class="nota">Ilustrações contadas em mais de uma pregação.</p><div id="gRepete"></div></div>
+    </div>
+  </section>
+
+  <section class="ato" id="cristo">
+    <div class="kicker">4 · Cristo e a doutrina</div><h2>Onde a cruz aparece</h2>
+    <p class="sub">Em quantos sermões ele chega ao anúncio da obra de Cristo, e em que momento Jesus entra na fala, inclusive quando o texto é do Antigo Testamento.</p>
+    <div class="grade">
+      <div class="card w4"><h3>Chega ao evangelho</h3><p class="nota">Sermões em que anuncia a morte, a ressurreição ou o perdão em Cristo.</p><div id="gEvang"></div></div>
+      <div class="card w4"><h3>Primeira menção a Cristo</h3><p class="nota">Minuto mediano, contado do início do sermão.</p><div id="gCristoT"></div></div>
+      <div class="card w4"><h3>Doutrinas mais tocadas</h3><p class="nota">Até cinco por sermão.</p><div id="gDout"></div></div>
+      <div class="card w12"><h3>Doutrinas ano a ano</h3><p class="nota">Em que parte dos sermões de cada ano a doutrina aparece. Clique numa casa para ver os sermões.</p><div id="gDoutAno" style="overflow:auto"></div></div>
+    </div>
+  </section>
+
+  <section class="ato" id="audiencia">
+    <div class="kicker">5 · Audiência</div><h2>O que a igreja mais assistiu</h2>
+    <p class="sub">Visualizações dependem de há quanto tempo o vídeo está no ar, do título e da época do canal. Por isso há duas listas: o total e a média por mês no ar.</p>
+    <div class="grade">
+      <div class="card"><h3>Mais vistas</h3><p class="nota">Total de visualizações.</p><div id="gViews"></div></div>
+      <div class="card"><h3>Mais vistas por mês no ar</h3><p class="nota">Visualizações divididas pelos meses desde a publicação.</p><div id="gViewsMes"></div></div>
+      <div class="card"><h3>Mais curtidas por visualização</h3><p class="nota">Curtidas a cada 100 visualizações, entre vídeos com pelo menos 100 vistas.</p><div id="gLikes"></div></div>
+      <div class="card"><h3>Por mês do ano</h3><p class="nota">Em que meses as pregações dele caem.</p><div id="gMes"></div></div>
+    </div>
+  </section>
+
+  <section class="ato" id="voz">
+    <div class="kicker">6 · Voz e curiosidades</div><h2>O jeito dele</h2>
+    <p class="sub">O que só aparece quando se lê tudo junto: as frases que voltam, o ritmo da fala e os recordes.</p>
+    <div class="grade">
+      <div class="card"><h3>Bordões</h3><p class="nota">Expressões presentes em muitas pregações diferentes, escolhidas entre as 60 mais frequentes, sem as fórmulas comuns do português. Clique para buscar.</p><div id="gBordoes"></div></div>
+      <div class="card"><h3>Palavras por minuto</h3><p class="nota">Ritmo da fala em cada sermão, ao longo dos anos.</p><div id="gWpm"></div></div>
+      <div class="card"><h3>Palavras que chegaram e que saíram</h3><p class="nota" id="notaEras"></p><div id="gEras"></div></div>
+      <div class="card"><h3>As palavras do púlpito</h3><p class="nota">Quantas vezes ele disse cada uma, em todos os sermões.</p><div id="gTermos"></div></div>
+      <div class="card w12"><h3>Personagens bíblicos ano a ano</h3><p class="nota">Em quantos sermões de cada ano o nome é dito. Contagem por script na transcrição: José, Paulo e Maria também contam quando são pessoas de hoje. Clique no nome para buscar.</p><div id="gPers" style="overflow:auto"></div></div>
+      <div class="card"><h3>O ritmo dentro do sermão</h3><p class="nota">Palavras por minuto em cada quarto do sermão, mediana de todos.</p><div id="gRitmo"></div></div>
+      <div class="card"><h3>Pregações gêmeas</h3><p class="nota">Pares de sermões com ideia central, resumo e esboço mais parecidos, comparados por script.</p><div id="gGemeas"></div></div>
+      <div class="card w12"><h3>Recordes e achados</h3><p class="nota">Clique no nome da pregação para abri-la.</p><div class="cartoes" id="gRecordes"></div></div>
+    </div>
+  </section>
+
+  <section class="ato" id="jogo">
+    <div class="kicker">7 · Para brincar</div><h2>De que ano é esta frase?</h2>
+    <p class="sub">Uma frase central de algum sermão. Arraste até o ano em que você acha que ele disse e confira.</p>
+    <div class="card w12 quiz"><div class="frase" id="qFrase"></div>
+      <input type="range" id="qAno" aria-label="Ano do palpite"><div class="eixo" id="qEixo"></div>
+      <p style="margin:14px 0 0"><b id="qPalpite"></b> <button type="button" class="prim" id="qOk">Conferir</button> <button type="button" id="qProx">Outra frase</button> <span class="muted" id="qPlacar"></span></p>
+      <div class="res" id="qRes"></div></div>
+  </section>
+
+  <section class="ato" id="todas">
+    <div class="kicker">Índice</div><h2>Todas as pregações</h2>
+    <p class="sub">A tabela também é a versão em texto de tudo o que está acima. Clique no cabeçalho para ordenar.</p>
+    <div class="card w12" style="overflow:auto"><table class="tabela" id="tab"></table></div>
+  </section>
+
+  <div class="aviso" id="aviso"></div>
+</main>
+
+<div id="tip"></div>
+<dialog id="painel" aria-label="Detalhes"><div class="gaveta" id="gaveta"></div></dialog>
+
+<script src="dados.js"></script>
+<script src="app.js"></script>
+<script src="ui/ficha.js"></script>
+<script src="ui/motion.js"></script>
+<script src="ui/nav.js"></script>
+<script src="ui/quiz.js"></script>
+</body>
+</html>
