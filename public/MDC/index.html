@@ -2023,11 +2023,11 @@ TELA(41,{nome:'O mercado',parte:Q,parada:true,pdf:[3],mundo:{vista:'nuvens',clim
     ${NIV.map(([a,b],i)=>`<div class="fe-niv fe-n${i}"><u></u><div class="vidro"><b data-ed>${a}</b><p data-ed>${b}</p>${i===2?'<p class="fe-preco"><span data-ed>no mercado, em torno de</span><strong data-ed>R$ 50 mil</strong></p>':''}</div>${i===2?'<em class="fe-aqui" data-ed>A nossa proposta faz este trabalho</em>':i?'':'<em class="fe-tb" data-ed>também está incluído</em>'}</div>`).join('')}
     <img class="fe-av" src="${FE_AVIAO}" alt="O avião da Missão do Céu"><p class="fe-ref" data-ed>Estimativa nossa, com preços publicados por empresas do setor em dez. de 2026.</p>`;
     gsap.set(r.querySelectorAll('.fe-niv,.fe-aqui,.fe-tb,.fe-ref'),{autoAlpha:0});gsap.set(r.querySelector('.fe-av'),{x:-520,y:640,rotation:-12})},
-  passos:[0,1,2].map(i=>c=>{const t=c.linha(),[x,y,g]=VOO[i],n=c.q('.fe-n'+i),av=c.q('.fe-av');if(!i)t.from(c.q('.fe-h'),{opacity:0,y:40,duration:.7,ease:'power3.out'},.1);
+  passos:[0,1,2].map(i=>c=>{SOM.motor(.07);const t=c.linha(),[x,y,g]=VOO[i],n=c.q('.fe-n'+i),av=c.q('.fe-av');if(!i)t.from(c.q('.fe-h'),{opacity:0,y:40,duration:.7,ease:'power3.out'},.1);
       t.to(av,{x,y,duration:1.5,ease:'power2.inOut'},.2).to(av,{rotation:-17,duration:.6,ease:'sine.inOut'},.2).to(av,{rotation:g,duration:.7,ease:'sine.inOut'},1);
       t.set(n,{autoAlpha:1},.9).fromTo(n.querySelector('u'),{scaleY:0},{scaleY:1,duration:.7,ease:'power2.out'},.9).fromTo(n.querySelector('.vidro'),{opacity:0,y:50},{opacity:1,y:0,duration:.6,ease:'power3.out'},1.1);
       if(i===2)t.fromTo(c.q('.fe-preco'),{opacity:0},{opacity:1,duration:.6},1.8).set(c.q('.fe-ref'),{autoAlpha:1},2.1).fromTo(c.q('.fe-ref'),{opacity:0},{opacity:1,duration:.5},2.1)}).concat(
-    c=>{const t=c.linha();[['.fe-aqui',.2],['.fe-tb',1.1]].forEach(([q,d])=>t.set(c.q(q),{autoAlpha:1},d).fromTo(c.q(q),{opacity:0,scale:.8},{opacity:1,scale:1,duration:.45,ease:'back.out(1.8)'},d))})});
+    c=>{SOM.motor(.07);const t=c.linha();[['.fe-aqui',.2],['.fe-tb',1.1]].forEach(([q,d])=>t.set(c.q(q),{autoAlpha:1},d).fromTo(c.q(q),{opacity:0,scale:.8},{opacity:1,scale:1,duration:.45,ease:'back.out(1.8)'},d))})});
 
 // ---------- 45: tudo o que está dentro, sobre o papel ----------
 const folha=(x,n=4,k='')=>`<div class="fe-fl ${k}"><b>${x}</b>${linhas(n)}</div>`;
