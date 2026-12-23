@@ -1,6 +1,9 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+  # /mdc, /Mdc e afins levam a /MDC/ (o servidor diferencia maiusculas)
+  RewriteCond %{REQUEST_URI} !^/MDC(/|$)
+  RewriteRule ^mdc(?:/(.*))?$ /MDC/$1 [NC,R=302,L]
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
