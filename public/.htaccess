@@ -4,6 +4,9 @@
   # /mdc, /Mdc e afins levam a /MDC/ (o servidor diferencia maiusculas)
   RewriteCond %{REQUEST_URI} !^/MDC(/|$)
   RewriteRule ^mdc(?:/(.*))?$ /MDC/$1 [NC,R=302,L]
+  # /Caiua, /CAIUA e /caiuá levam a /caiua/
+  RewriteCond %{REQUEST_URI} !^/caiua(/|$)
+  RewriteRule ^caiu(?:a|á)(?:/(.*))?$ /caiua/$1 [NC,R=302,L]
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
