@@ -194,7 +194,7 @@ footer p{margin:0;max-width:640px}
     <aside class="prog" aria-label="Progresso">
       <div class="big"><span id="pa">0</span><small>de <span id="pb">0</span> respostas</small></div>
       <div class="trk"><i id="pbar"></i></div>
-      <p><b>Prazo sugerido: 29 de novembro.</b> Não precisa de ser perfeito.</p>
+      <p>Responda ao que souber. Não precisa de ser perfeito.</p>
     </aside>
   </div>
 </div></header>
@@ -211,7 +211,7 @@ const S0=(id,l,o,h,x)=>f('select',id,l,h,o,x);
 const SN=['Sim','Não','Ainda não sei'];
 const S=[
 {k:'comecar',t:'Antes de começar',why:'Este formulário recolhe tudo o que é preciso para construir o site da MPC Portugal. Cada separador é uma página do site. Pode responder por partes: o que escrever guarda-se sozinho, e pode voltar a este mesmo link sempre que tiver informação nova, sem recomeçar nem enviar nada. Se uma pergunta não se aplicar ou ainda não tiver resposta, deixe em branco ou escreva "não sei".',items:[
- N('<b>Prazo:</b> pedimos o preenchimento até <b>29 de novembro</b>, para que o site possa estar pronto até 20 de dezembro. Não precisa de ser perfeito. Uma resposta curta hoje vale mais do que uma resposta perfeita depois.'),
+ N('<b>Pode partilhar este link</b> com quem ajudar a preencher. Todos escrevem no mesmo formulário: quem tem o link vê e pode alterar tudo o que já foi escrito. Não precisa de ser perfeito, e uma resposta curta já ajuda.'),
  {g:'Quem está a preencher',f:[
   T('quem_nome','Nome completo'),T('quem_funcao','Função na MPC Portugal'),E('quem_email','E-mail'),P('quem_tel','Telemóvel ou WhatsApp (com indicativo)','Exemplo: +351 912 345 678')]},
  {g:'Decisões do projeto',f:[
@@ -318,13 +318,11 @@ const S=[
 {k:'fecho',t:'Para terminar',why:'Não precisa de enviar nada: as respostas guardam-se sozinhas. Volte a este link sempre que tiver informação nova e continue de onde parou.',items:[]}
 ];
 // Formulário de briefing da MPC Portugal. Motor vanilla guiado por perguntas.js.
-// Modo servidor: link secreto (#k=...), gravação automática por Edge Function, anexos no Storage.
+// Modo servidor: link aberto (missaodigitalmd.com/mpcportugal, chave embutida no build por decisão de Navas em 2026-12-28), gravação automática por Edge Function, anexos no Storage.
 // Modo local (sem https://wpgjlptwoydiejbphmhj.supabase.co no build): guarda só no navegador, para pré-visualizar.
 const SB='https://wpgjlptwoydiejbphmhj.supabase.co',ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndwZ2pscHR3b3lkaWVqYnBobWhqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4MzA1MDYsImV4cCI6MjA4NjQwNjUwNn0.JfjvVYWbbVnickEwRU8j7aTgqncZm2e9tolhI0yq7iI';
 const FN=/^https:/.test(SB)?SB+'/functions/v1/mpc-briefing':'',LOCAL=!FN;
-const hk=(location.hash.match(/k=([A-Za-z0-9_-]+)/)||[])[1];
-if(hk&&!LOCAL)try{localStorage.setItem('mpcpt-k',hk)}catch(e){}
-let TOKEN=LOCAL?'':(hk||(()=>{try{return localStorage.getItem('mpcpt-k')||''}catch(e){return ''}})());
+const TOKEN=LOCAL?'':'ROo4B69PD5nmTkfaNcrafnYiJwlKPiIX8XBkQXpWnHA';
 const KEY='mpcpt-v2:'+(LOCAL?'local':TOKEN.slice(0,10));
 const IFS=[],FL=[],UP=[],URLS=new Map();
 const $=s=>document.querySelector(s),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
@@ -332,10 +330,10 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).slice(0,12);
 const hhmm=()=>new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
 const kb=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
-let D={},ARQ=[],SV=0,cur=0,timer=0,retry=0,retries=0,flushing=false,again=false,loaded=LOCAL,stale=false,badMsg='',needRender=false,conflitos=0;
+let D={},BASE={},ARQ=[],SV=0,cur=0,timer=0,retry=0,retries=0,flushing=false,again=false,loaded=LOCAL,stale=false,badMsg='',needRender=false,conflitos=0;
 const dirty=new Set(),inflight=new Set(),blocked=new Set(),GONE=new Set();let solo=false;
 const readLocal=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}};
-const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({D,dirty:[...new Set([...dirty,...inflight])]}))}catch(e){}};
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({D,BASE,dirty:[...new Set([...dirty,...inflight])]}))}catch(e){}};
 const setSt=(t,c)=>{const s=$('#save');s.textContent=t;s.className='savest '+(c||'')};
 
 /* ---------- servidor ---------- */
@@ -349,12 +347,20 @@ async function api(body,keep){
 function gate(t,p){document.body.classList.add('gate');$('#main').innerHTML='<section class="pane on"><div class="card"><h3>'+esc(t)+'</h3><p style="margin:0">'+p+'</p></div></section>'}
 
 const typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
-// junta o que o servidor tem com o que este aparelho tem: chaves sujas ganham aqui; blocos repetíveis sujos recebem as linhas novas do outro aparelho (por _id)
+const clone=v=>JSON.parse(JSON.stringify(v));
+// junta blocos repetíveis campo a campo, contra a última versão vista do servidor: o que mudou aqui fica, o resto vem de lá.
+// Altera as linhas no lugar, porque os campos abertos no ecrã escrevem nesses mesmos objetos.
+function juntar(loc,base,srv){
+  const m=a=>new Map((a||[]).map(r=>[r._id,r])),L=m(loc),B=m(base),V=m(srv);
+  const out=(loc||[]).filter(r=>{const s=V.get(r._id),b=B.get(r._id);
+    if(!s)return !b||Object.keys(r).some(k=>r[k]!==b[k]);
+    Object.keys(s).forEach(k=>{if(!b||r[k]===b[k]||r[k]===undefined)r[k]=s[k]});return true});
+  return out.concat((srv||[]).filter(r=>!L.has(r._id)&&!B.has(r._id)&&!GONE.has(r._id)).map(clone))}
+// junta o que o servidor tem com o que este aparelho tem: chaves sujas ganham aqui
 function reconcile(s){
   SV=s.version;if(s.arquivos)ARQ=s.arquivos;let mudou=false;const sd=s.data||{};
   Object.keys(sd).forEach(k=>{const busy=dirty.has(k)||inflight.has(k);
-    if(k.startsWith('rep_')&&busy){const loc=D[k]||[],ids=new Set(loc.map(r=>r._id)),extra=(sd[k]||[]).filter(r=>r&&r._id&&!ids.has(r._id)&&!GONE.has(r._id));
-      if(extra.length){D[k]=loc.concat(extra);dirty.add(k);mudou=true}}
+    if(k.startsWith('rep_')){const antes=JSON.stringify(D[k]);D[k]=juntar(D[k],BASE[k],sd[k]);BASE[k]=clone(sd[k]);if(antes!==JSON.stringify(D[k]))mudou=true}
     else if(!busy&&JSON.stringify(D[k])!==JSON.stringify(sd[k])){D[k]=sd[k];mudou=true}});
   norm();persist();
   if(mudou){if(typing())needRender=true;else rerender()}else drawFiles();
@@ -370,16 +376,17 @@ async function flush(){
   if(flushing){again=true;return}
   flushing=true;again=false;const patch={};
   keys.forEach(k=>{patch[k]=D[k]===undefined?'':D[k];dirty.delete(k);inflight.add(k)});
-  setSt('A guardar…','wait');let ok=false;
-  try{const r=await api({acao:'gravar',patch,baseVersion:SV});
-    if(r.anterior!==undefined&&r.anterior!==SV)stale=true;
-    SV=r.version;retries=0;conflitos=0;ok=true}
+  const env=clone(patch);setSt('A guardar…','wait');let ok=false;
+  try{const r=await api({acao:'gravar',patch:env,baseVersion:SV});
+    // se outra pessoa gravou entretanto, SV fica como está: a próxima gravação de blocos recebe 409 e junta em vez de apagar
+    if(r.anterior!==undefined&&r.anterior!==SV)stale=true;else SV=r.version;
+    Object.keys(env).forEach(k=>{if(k.startsWith('rep_'))BASE[k]=env[k]});retries=0;conflitos=0;ok=true}
   catch(e){
     keys.forEach(k=>dirty.add(k));
     if(e.status===409&&e.codigo==='desatualizado'&&e.body&&conflitos++<3){keys.forEach(k=>inflight.delete(k));reconcile(e.body);flushing=false;persist();return flush()}
     if(e.status===404){keys.forEach(k=>blocked.add(k));badMsg='Ligação inválida. Peça um novo link a Navas.';setSt(badMsg,'off')}
     else if(e.status===400||e.status===413){if(keys.length>1){solo=true;retry=setTimeout(flush,0);keys.forEach(k=>inflight.delete(k));flushing=false;persist();return}keys.forEach(k=>blocked.add(k));badMsg=e.message;setSt(badMsg,'off')}
-    else{retries++;setSt('Sem ligação. Vamos tentar outra vez.','off');retry=setTimeout(flush,Math.min(30000,retries*4000))}}
+    else{retries++;conflitos=0;setSt('Sem ligação. Vamos tentar outra vez.','off');retry=setTimeout(flush,Math.min(30000,retries*4000))}}
   keys.forEach(k=>inflight.delete(k));flushing=false;persist();
   if(ok&&![...dirty].some(k=>!blocked.has(k)))solo=false;
   if(ok){if(blocked.size)setSt(badMsg||'Parte do texto não foi guardada.','off');else setSt('Guardado às '+hhmm());if([...dirty].some(k=>!blocked.has(k)))flush()}}
@@ -473,7 +480,7 @@ function repHTML(r){
   const draw=()=>{wrap.innerHTML='';D[key].forEach((row,ix)=>{
     const card=el('div','rep');const hd=el('div','hd');const ttl=el('span','',esc(r.title+' '+(ix+1)+(row.nome?': '+row.nome:'')));hd.append(ttl);
     if(D[key].length>1){const b=el('button','btn ghost sm','Remover');b.type='button';b.onclick=async()=>{if(!confirm('Remover este bloco?'))return;
-      const mine=ARQ.filter(a=>a.escopo.startsWith(row._id+'.'));GONE.add(row._id);D[key].splice(ix,1);save(key,1);draw();
+      const mine=ARQ.filter(a=>a.escopo.startsWith(row._id+'.'));GONE.add(row._id);D[key]=D[key].filter(r=>r._id!==row._id);save(key,1);draw();
       for(const a of mine){try{await api({acao:'remover_arquivo',arquivoId:a.id});ARQ=ARQ.filter(z=>z.id!==a.id)}catch(e){}}count()};hd.append(b)}
     const bd=el('div','bd');r.f.forEach(x=>bd.append(fieldHTML(x,k=>row[k],(k,val,now)=>{row[k]=val;save(key,now);if(k==='nome')ttl.textContent=r.title+' '+(ix+1)+(val?': '+val:'')},row._id+'.'+x.id)));
     card.append(hd,bd);wrap.append(card)});
@@ -526,13 +533,13 @@ async function boot(){
   $('#foot').textContent=LOCAL?'Versão de pré-visualização: a gravação é só neste navegador.':'Os dados ficam guardados no servidor da Missão Digital, apenas para construir o site da MPC Portugal, e serão apagados depois da entrega do site.';
   new IntersectionObserver(([e])=>$('#nav').classList.toggle('stuck',!e.isIntersecting)).observe($('#sent'));
   if(LOCAL){D=readLocal().D||{};norm();render();return}
-  if(!TOKEN){gate('Falta o seu link pessoal','Este formulário abre com um link só seu. Peça-o a Navas, da Missão Digital, e abra-o neste aparelho.');return}
   const loc=readLocal();
-  try{const r=await api({acao:'ler'});D=r.data||{};ARQ=r.arquivos||[];SV=r.version;loaded=true;(loc.dirty||[]).forEach(k=>{D[k]=(loc.D||{})[k];dirty.add(k)})}
+  try{const r=await api({acao:'ler'});D=r.data||{};ARQ=r.arquivos||[];SV=r.version;loaded=true;Object.keys(D).forEach(k=>{if(k.startsWith('rep_'))BASE[k]=clone(D[k])});
+    (loc.dirty||[]).forEach(k=>{const v=(loc.D||{})[k];D[k]=k.startsWith('rep_')?juntar(v,(loc.BASE||{})[k],D[k]):v;dirty.add(k)})}
   catch(e){
     if(e.status===404){gate('Este link não é válido','Peça a Navas, da Missão Digital, um link novo.');return}
     if(!loc.D||!Object.keys(loc.D).length){gate('Sem ligação','Não foi possível abrir o formulário agora. Vamos tentar outra vez sozinhos; se demorar, confira a internet.');bootRetry=1;setTimeout(carregar,5000);return}
-    D=loc.D;(loc.dirty||[]).forEach(k=>dirty.add(k));norm();render();setSt('Sem ligação. O que escrever fica neste aparelho e segue quando a ligação voltar.','off');bootRetry=2;setTimeout(carregar,5000);return}
+    D=loc.D;BASE=loc.BASE||{};(loc.dirty||[]).forEach(k=>dirty.add(k));norm();render();setSt('Sem ligação. O que escrever fica neste aparelho e segue quando a ligação voltar.','off');bootRetry=2;setTimeout(carregar,5000);return}
   norm();render();
   if(dirty.size)flush();else setSt(SV?'Tudo guardado':'Ainda nada guardado',SV?'':'idle')}
 let bootRetry=0;
